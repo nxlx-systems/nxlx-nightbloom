@@ -766,9 +766,16 @@
   }
 
   // ---- Menu: home base. It opens over the controls area, so the picture, the presets and the bottom bar stay -------
-  const MENU = { presets: 'Presets', output: 'Output', midi: 'MIDI', random: 'Random' };
+  const MENU = { presets: 'Presets', output: 'Output', midi: 'MIDI', random: 'Random',
+    backups: 'Backups and updates', install: 'Put it on your home screen', play: 'How to play', about: 'About' };
+  // the text pages (D76): their content lives in index.html, kept in #docs while closed, so its ids stay wired
+  const DOCS = { backups: 'docBackups', install: 'docInstall', play: 'docPlay', about: 'docAbout' };
+  // a text page goes back to #docs whenever it is not the open page, so its buttons and notes are never lost
+  const stowDocs = () => $('menuPage').querySelectorAll(':scope > .doc').forEach(d => $('docs').append(d));
   function setMenu(at) {
     const was = menuAt; menuAt = at || null;
+    if (menuAt !== 'play') document.body.classList.remove('firstlook');   // the first-open dim lifts for good (D76)
+    if (!menuAt) stowDocs();
     $('menuPanel').hidden = !menuAt;
     $('helpOpen').setAttribute('aria-expanded', String(!!menuAt)); $('helpOpen').setAttribute('aria-pressed', String(!!menuAt));
     $('menuPage').scrollTop = 0;
@@ -782,19 +789,20 @@
   $('helpOpen').onclick = () => setMenu(menuAt ? null : 'home');
   $('menuBack').onclick = () => setMenu(menuAt === 'home' ? null : 'home');
   document.addEventListener('keydown', e => {
-    if (e.key === 'Escape' && !e.defaultPrevented && menuAt && $('help').hidden) { e.preventDefault(); setMenu(menuAt === 'home' ? null : 'home'); }
+    if (e.key === 'Escape' && !e.defaultPrevented && menuAt) { e.preventDefault(); setMenu(menuAt === 'home' ? null : 'home'); }
   });
-  // Help, backups, the home screen and About open the Help panel at their part, over everything, as before
-  function openHelpAt(id) {
-    setHelp(true);
-    const to = $(id);
-    if (to && id !== 'helpTitle') { const hb = $('helpBody'); hb.scrollTop += to.getBoundingClientRect().top - hb.getBoundingClientRect().top - 8; }
-  }
   function buildMenu() {
     views = []; queueMicrotask(() => { if (cues.menu) cues.menu(); });
-    const body = $('menuPage'), crumb = $('menuCrumb');
+    const body = $('menuPage'), crumb = $('menuCrumb'), top = body.scrollTop;
+    // a text page has nothing to rebuild: one already open stays exactly as it is (Random, a preset recall), so the
+    // focus, an open paste box, its text and any selection are kept
+    if (DOCS[menuAt] && $(DOCS[menuAt]).parentElement === body) return;
+    // a text page can be scrolled by keys (arrows, Page Down) once the page itself has the focus
+    if (DOCS[menuAt]) body.tabIndex = 0; else body.removeAttribute('tabindex');
     // a rebuild after Save, Rename or Clear keeps the focus on that button, or the row's Save, or Back
-    const had = document.activeElement && document.activeElement.closest && document.activeElement.closest('#menuPage') ? document.activeElement.dataset.key || '-' : null;
+    const active = document.activeElement;
+    const had = active && active.closest && active.closest('#menuPage') ? active.dataset.key || '-' : null;
+    stowDocs();
     body.textContent = ''; crumb.textContent = '';
     if (menuAt === 'home') crumb.append(el('b', '', 'Menu'));
     else crumb.append('Menu › ', el('b', '', MENU[menuAt]));
@@ -804,6 +812,8 @@
     else if (menuAt === 'output') menuOutput(body);
     else if (menuAt === 'midi') menuMidi(body);
     else if (menuAt === 'random') menuRandom(body);
+    else if (DOCS[menuAt]) body.append($(DOCS[menuAt]));
+    body.scrollTop = top;   // setMenu has already put a newly opened page at its top
     if (had) {
       const find = k => k && body.querySelector('[data-key="' + k + '"]');
       (find(had) || find('save' + had.replace(/\D/g, '')) || $('menuBack')).focus({ preventScroll: true });
@@ -820,10 +830,10 @@
     item('Output', 'Mode, detail' + (window.nxOut ? ', video out' : '') + (window.nxNdi ? ', NDI® out' : ''), () => setMenu('output'));
     item('MIDI', 'Learn, see and clear the map', () => setMenu('midi'));
     item('Random', 'What Random may change', () => setMenu('random'));
-    item('Backups and updates', ready ? 'Version ' + ready.version + ' is ready' : 'Back up, restore, check for updates', () => openHelpAt('updTitle'));
-    if (!SHELL) item('Put it on your home screen', 'Install it, then it opens with no internet', () => openHelpAt('homeTitle'));
-    item('How to play', 'Help and light safety', () => openHelpAt('helpTitle'));
-    item('About', 'NXLX.Systems, support this app', () => openHelpAt('aboutTitle'));
+    item('Backups and updates', ready ? 'Version ' + ready.version + ' is ready' : 'Back up, restore, check for updates', () => setMenu('backups'));
+    if (!SHELL) item('Put it on your home screen', 'Install it, then it opens with no internet', () => setMenu('install'));
+    item('How to play', 'Light safety, the controls and the keys', () => setMenu('play'));
+    item('About', 'Who made it, support this app, the version', () => setMenu('about'));
     body.append(list, el('p', 'ver', 'NXLX.Systems · version ' + (self.MOTHLIGHT_VERSION || '') + ' · ' + (SHELL ? 'App' : 'Web')));
   }
   function menuPresets(body) {
@@ -1136,6 +1146,7 @@
   let wake = null, backTimer = 0;
   async function setPerform(on) {
     S.perform = on; document.body.classList.toggle('perform', on);
+    if (on) document.body.classList.remove('firstlook');
     $('back').hidden = true;
     try { if (on && navigator.wakeLock) wake = await navigator.wakeLock.request('screen'); else if (wake) { wake.release(); wake = null; } } catch (e) {}
   }
@@ -1539,29 +1550,11 @@
     return update;
   }
   cues.page = scrollCue($('page'), $('pageMore'), $('pageTrack'));
-  cues.help = scrollCue($('helpBody'), $('helpMore'), $('helpTrack'));
   cues.menu = scrollCue($('menuPage'), $('menuMore'), $('menuTrack'));
   cues.page();
-  if (document.fonts) document.fonts.ready.then(() => { cues.page(); cues.help(); });   // text wraps differently once the fonts load
+  if (document.fonts) document.fonts.ready.then(() => { cues.page(); cues.menu(); });   // text wraps differently once the fonts load
 
-  // ---- help: shown once on a first open, with the light safety note, and any time from the Help button -----------
-  function setHelp(on) {
-    $('help').hidden = !on;
-    if (on) { store.set('helpSeen', true); $('helpBody').scrollTop = 0; $('helpBody').focus({ preventScroll: true }); cues.help(); } else $('helpOpen').focus();
-  }
   $('helpVersion').textContent = self.MOTHLIGHT_VERSION || '';
-  if (SHELL) document.querySelectorAll('.webonly').forEach(el => el.hidden = true);   // an app is on the home screen already
-  $('helpClose').onclick = () => setHelp(false);
-  $('help').addEventListener('keydown', e => {
-    if (e.key === 'Escape') { e.preventDefault(); setHelp(false); }
-    else if (e.key === 'Tab') {   // focus stays inside Help: the text itself (arrow keys scroll it), then its buttons and links
-      const f = [$('helpBody'), ...$('helpBody').querySelectorAll('button, a[href], [tabindex="0"], textarea')].filter(x => x.offsetParent !== null);
-      const i = f.indexOf(document.activeElement), last = f.length - 1;
-      if (e.shiftKey ? i <= 0 : i === last) { e.preventDefault(); f[e.shiftKey ? last : 0].focus(); }
-    }
-  });
-  $('help').addEventListener('click', e => { if (e.target === $('help')) setHelp(false); });
-  if (!OUT && !store.get('helpSeen', false)) setHelp(true);
 
   // ---- updates and backups, the way Phase Ten Scorekeeper does them -------------------------------------------
   // The installed app changes only when Update now is tapped (see sw.js). A backup is everything this app stores in
@@ -1570,7 +1563,7 @@
   const newer = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number);
     for (let i = 0; i < Math.max(x.length, y.length); i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
   const online = !SHELL && /^https?:$/.test(location.protocol);
-  const note = (id, text) => { $(id).textContent = text; $(id).hidden = !text; };
+  const note = (id, text) => { $(id).textContent = text; $(id).hidden = !text; if (cues.menu) cues.menu(); };   // a longer page may now scroll
   let ready = null;   // the newer version, once a check has found one
   async function checkForUpdate() {
     try {
@@ -1692,6 +1685,7 @@
   function showPaste(text) {
     $('pasteArea').hidden = false; $('pasteBox').value = text || ''; $('pasteBox').readOnly = !!text; $('pasteGo').hidden = !!text;
     $('pasteBox').focus(); if (text) $('pasteBox').select();
+    if (cues.menu) cues.menu();
   }
   $('bkCopy').onclick = async () => {
     const text = backupText();
@@ -1704,6 +1698,13 @@
   try { $('bkUndo').hidden = !localStorage.getItem('mothlight.beforeRestore'); } catch (e) {}
   $('bkUndo').onclick = () => { let t = null; try { t = localStorage.getItem('mothlight.beforeRestore'); } catch (e) {} if (t) restoreFrom(t); };
   $('pasteCancel').onclick = () => { $('pasteArea').hidden = true; note('bkNote', ''); $('bkPaste').focus(); };
+  // Escape in the paste box closes the box, as Cancel does, and leaves the page open
+  $('pasteBox').addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); $('pasteCancel').click(); } });
+
+  // ---- a first open shows Menu, How to play, so the light safety note is the first thing read (D76). The preview
+  // is dimmed behind it, as the old Help panel dimmed it, until the person leaves How to play or taps Perform. The dim
+  // is on the page only: the picture itself, the output window, AirPlay and NDI are never dimmed
+  if (!OUT && !store.get('helpSeen', false)) { store.set('helpSeen', true); document.body.classList.add('firstlook'); setMenu('play'); }
 
   // ---- install as an app (home-screen icon, opens full screen) ------------------------------------------------
   let installEvt = null;

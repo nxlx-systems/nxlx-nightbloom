@@ -231,7 +231,7 @@ body.perform #out{position:fixed;inset:0;visibility:visible;z-index:1}
 html.out body{background:#000}
 html.out #app{visibility:hidden}
 html.out #out{position:fixed;inset:0;visibility:visible;z-index:1}
-html.out #back,html.out #msg,html.out #help,html.out .chips{display:none!important}
+html.out #back,html.out #msg,html.out .chips{display:none!important}
 #back{position:fixed;right:var(--s4);bottom:var(--s4);z-index:2;min-height:var(--hit-live);padding:0 var(--s4);background:var(--raised);color:var(--text);
   border:var(--stroke-hair) solid var(--line);border-radius:var(--radius);font:600 14px/18px var(--font-sans)}
 
@@ -341,33 +341,29 @@ html.out #back,html.out #msg,html.out #help,html.out .chips{display:none!importa
 }
 @media (prefers-reduced-motion:reduce){ *{transition:none!important} }
 
-/* Help: one panel over everything, read and closed */
-#help{position:fixed;inset:0;z-index:7;background:rgba(11,11,13,.82);display:flex;align-items:center;justify-content:center;padding:var(--s4)}
-.helpwrap{width:100%;max-width:640px;max-height:100%;display:flex;flex-direction:column;background:var(--raised);
-  border:var(--stroke-hair) solid var(--line);border-top:var(--stroke-mark) solid var(--area);border-radius:var(--radius);overflow:hidden}
-.helpscroll{flex:0 1 auto}
-.helpbox{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;-webkit-user-select:text;user-select:text;padding:var(--s4) var(--s5);font:500 14px/20px var(--font-sans)}
-.helpbox:focus-visible{outline-offset:-2px}
-.helpscroll .scrolltrack{right:var(--s2)}
-.helpwrap .morenote{margin:0;padding:var(--s2);border-top:var(--stroke-hair) solid var(--line)}
-.helpbox h2{margin:0 0 var(--s3);font:900 20px/24px var(--font-sans);letter-spacing:.06em;text-transform:uppercase}
-.helpbox h3{margin:var(--s4) 0 var(--s2);font:600 12px/16px var(--font-sans);letter-spacing:.08em;text-transform:uppercase;color:var(--text-3)}
-.helpbox ul{margin:0;padding-left:var(--s5)}
-.helpbox li{margin:0 0 var(--s1)}
-.helpbox p{margin:var(--s3) 0 0}
-.helpbox .safety{margin:0;padding:var(--s2) var(--s3);border:var(--stroke-hair) solid var(--attention);border-radius:var(--radius)}
-.helpbox .num-small{color:var(--text-3)}
+/* How to play, the home screen, Backups and updates, and About: text pages of Menu (D76), read where the Menu sits */
+.menupage[tabindex]:focus-visible{outline:var(--stroke-mark) solid var(--area);outline-offset:-2px}   /* a text page takes the keys to scroll */
+/* a first open: the preview dims to about 18% behind How to play's light safety note, as it did behind the old Help
+   panel (D76). On the page only, never on the picture sent out; it lifts when How to play closes or Perform is tapped */
+body.firstlook .frame::after{content:"";position:absolute;inset:0;z-index:2;background:var(--ground);opacity:.82;pointer-events:none}
+.doc{flex:none;-webkit-user-select:text;user-select:text;font:500 14px/20px var(--font-sans)}
+.doc>:first-child{margin-top:0}
+.doc h3{margin:var(--s4) 0 var(--s2);font:600 12px/16px var(--font-sans);letter-spacing:.08em;text-transform:uppercase;color:var(--text-3)}
+.doc ul{margin:var(--s3) 0 0;padding-left:var(--s5)}
+.doc li{margin:0 0 var(--s1)}
+.doc p{margin:var(--s3) 0 0}
+.doc .safety{padding:var(--s2) var(--s3);border:var(--stroke-hair) solid var(--attention);border-radius:var(--radius)}
+.doc .num-small{color:var(--text-3)}
 .helpbtns{display:flex;flex-wrap:wrap;gap:var(--s2);margin-top:var(--s3)}
 .helpbtns button,.btnlike{display:inline-flex;align-items:center;min-height:var(--hit);padding:0 var(--s3);background:var(--control);color:var(--text);
   border:var(--stroke-hair) solid var(--line);border-radius:var(--radius);font:600 14px/18px var(--font-sans);cursor:pointer}
 .helpbtns button:active,.btnlike:active{background:var(--pressed)}
-#updGo{background:var(--text);color:var(--on-colour);border-color:var(--text)}   /* the one primary button in Help */
+#updGo{background:var(--text);color:var(--on-colour);border-color:var(--text)}   /* the one primary button in Backups and updates */
 .helpnote{color:var(--text-2)}
-.helpbox a{color:var(--text);text-decoration:underline;text-underline-offset:2px}
+.doc a{color:var(--text);text-decoration:underline;text-underline-offset:2px}
 #pasteBox{display:block;box-sizing:border-box;width:100%;margin-top:var(--s3);padding:var(--s2);background:var(--ground);color:var(--text);
   border:var(--stroke-hair) solid var(--edge);border-radius:var(--radius);font:500 12px/16px var(--font-mono);resize:vertical}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-#helpClose{margin-top:var(--s4);min-height:var(--hit);min-width:96px;padding:0 var(--s4);background:var(--control);border:var(--stroke-hair) solid var(--line);border-radius:var(--radius);font:600 14px/18px var(--font-sans)}
 /* Phones on their side (an iPhone 16 Pro shows 874 x 402): a narrower picture column, so the six tabs keep one row;
    bigger type on the controls. Touch screens only, so a short desktop window keeps its layout. */
 @media (max-height:520px) and (pointer:coarse){

@@ -62,7 +62,7 @@ To put a fader back where it starts, tap the number above it (or tap the fader t
 Presets P1 to P8: hold to save, tap to recall.
 With a keyboard: arrow keys move a fader or pad, Delete puts it back,
 Enter recalls a preset and Shift and Enter saves one.
-The Help button in the app says all this too.
+In the app, Menu, How to play says all this too.
 
 
 MIDI
@@ -141,4 +141,4 @@ licences/                the full licence texts
 README.txt               this file
 
 
-Nightbloom No.01 by NXLX.Systems. Version is shown in the app's Help.
+Nightbloom No.01 by NXLX.Systems. Version is shown in the app's Menu, About.

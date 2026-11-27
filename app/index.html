@@ -73,14 +73,11 @@
 </div>
 <button type="button" id="back" hidden>Show controls</button>
 <div id="msg" role="status" hidden><span id="msgText"></span><button type="button" id="msgClose">Close</button></div>
-<div id="help" role="dialog" aria-modal="true" aria-labelledby="helpTitle" hidden>
-  <div class="helpwrap">
-  <div class="scrollbox helpscroll">
-  <div class="helpbox" id="helpBody" tabindex="0" role="region" aria-labelledby="helpTitle">
-    <h2 id="helpTitle">Nightbloom No.01</h2>
-    <p>A live video synth for VJs.</p>
+<!-- How to play, the home screen, Backups and updates, and About are pages of Menu (D76). Each waits here while it
+     is not open, so its buttons and notes keep their ids and their wiring in app.js -->
+<div id="docs" hidden>
+  <div class="doc" id="docPlay">
     <p class="safety"><b>Light safety.</b> Nightbloom No.01 makes moving and changing light patterns. If you or anyone watching has photosensitive epilepsy, or a pattern makes you feel unwell, stop and look away. Hold Blackout to stop the picture.</p>
-    <h3>How to play it</h3>
     <ul>
       <li>The tabs run left to right in the order the signal flows: Source, the source's own panel (Osc for the synth, Camera or NDI), Trails, Warp, Colour and LFO. The row is the same whatever the source.</li>
       <li>Source picks Synth, Camera or NDI. In the Osc panel, pick Solo or Duo at the top; with Duo, A, B and Mix pick the part you are playing.</li>
@@ -90,23 +87,27 @@
       <li>Presets P1 to P8: tap to recall, hold to save. Menu, Presets saves, names and clears them.</li>
       <li>Blackout: hold to go black, tap to come back.</li>
       <li>Perform shows the picture alone. Tap the picture, then Show controls, to come back.</li>
-      <li>Menu holds Presets, Output, MIDI, Random, backups, this help and About. The picture keeps playing while it is open.</li>
+      <li>Menu holds Presets, Output, MIDI, Random, Backups and updates, Put it on your home screen (on the web), How to play and About, each on its own page. Back goes to the list. The picture keeps playing while Menu is open.</li>
       <li>Random only changes the groups lit in Menu, Random.</li>
       <li>MIDI learn: open Menu, MIDI, tap MIDI learn, tap a control, then move a knob. Tap Done at the top to finish. It needs a browser with Web MIDI, such as Chrome or Edge on a computer, or Chrome on Android. Safari does not have it.</li>
-      <li>With a keyboard: arrow keys move a fader or pad, Delete puts it back, Enter recalls a preset and Shift and Enter saves one. Escape closes Menu.</li>
+      <li>With a keyboard: arrow keys move a fader or pad, Delete puts it back, Enter recalls a preset and Shift and Enter saves one. On a Menu page, Escape goes back to the list; on the list, it closes Menu.</li>
     </ul>
-    <h3 id="homeTitle" class="webonly">Put it on your home screen</h3>
-    <ul class="webonly">
+  </div>
+  <div class="doc" id="docInstall">
+    <ul>
       <li>iPhone or iPad: open it in Safari, tap Share, then Add to Home Screen.</li>
       <li>Android phones and tablets, Fire included: open the browser menu, then Install app or Add to Home screen.</li>
       <li>Computers: in Chrome or Edge, use the install button in the address bar. In Safari on a Mac, choose File, then Add to Dock. In other browsers, bookmark it.</li>
     </ul>
-    <p class="webonly">Once installed it opens with no internet. Your settings and presets stay in this browser on this device. Tried so far on an Amazon Fire 7 (2019) and an iPhone 17 Pro; other devices are not yet tested.</p>
-    <h3 id="updTitle">Updates and backups</h3>
+    <p>Once installed it opens with no internet. Your settings and presets stay in this browser on this device. Tried so far on an Amazon Fire 7 (2019) and an iPhone 17 Pro; other devices are not yet tested.</p>
+  </div>
+  <div class="doc" id="docBackups">
+    <h3>Updates</h3>
     <p id="updAbout">Nightbloom stays as it is until you choose to update, so it never changes in the middle of a set. Updating keeps your settings, presets and MIDI map.</p>
     <div class="helpbtns" id="updRow"><button type="button" id="updCheck">Check for updates</button><button type="button" id="updGo" hidden>Update now</button><button type="button" id="updAgain" hidden>Fetch the app again</button></div>
     <p class="helpnote" id="updNote" role="status" hidden></p>
     <p class="helpnote" id="offReady" hidden>Kept on this device: it opens with no internet.</p>
+    <h3>Backups</h3>
     <p>A backup is one small file holding your settings, presets and MIDI map. Make one before a show, or use it to move them to another device.</p>
     <div class="helpbtns">
       <button type="button" id="bkSave">Back up to a file</button>
@@ -121,7 +122,9 @@
       <textarea id="pasteBox" rows="4" aria-label="Backup text" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea>
       <div class="helpbtns"><button type="button" id="pasteGo">Restore from text</button><button type="button" id="pasteCancel">Cancel</button></div>
     </div>
-    <h3 id="aboutTitle">About</h3>
+  </div>
+  <div class="doc" id="docAbout">
+    <p>Nightbloom No.01 is a live video synth for VJs.</p>
     <p>Made by Anthony Giglio of NXLX.Systems. Anthony is an AV performer and VJ in Saskatoon who builds tools for the stage.</p>
     <ul>
       <li><a href="https://nxlx.gumroad.com/l/nightbloom" target="_blank" rel="noopener">Support this app</a>: pay what you want on Gumroad</li>
@@ -129,11 +132,6 @@
       <li><a href="https://instagram.com/nxlx.systems" target="_blank" rel="noopener">Instagram</a>: @nxlx.systems</li>
     </ul>
     <p class="num-small">NXLX.Systems · version <span id="helpVersion"></span></p>
-    <button type="button" id="helpClose">Close</button>
-  </div>
-  <div class="scrolltrack" id="helpTrack" aria-hidden="true" hidden><div></div></div>
-  </div>
-  <p class="morenote" id="helpMore" aria-hidden="true" hidden></p>
   </div>
 </div>
 <script src="version.js"></script>
