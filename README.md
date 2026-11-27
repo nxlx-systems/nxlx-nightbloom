@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="https://nxlx-systems.github.io/nxlx-nightbloom-01/"><b>Open the synth</b></a>
+  <a href="https://nxlx-systems.github.io/nxlx-nightbloom/"><b>Open the synth</b></a>
   &nbsp;·&nbsp;
   <a href="#install-it">Install it</a>
   &nbsp;·&nbsp;
@@ -49,7 +49,7 @@ Nightbloom No.01 was called Mothlight No.01 until version 1.2.1. Same instrument
 It runs in any up-to-date web browser with WebGL 2. Installing it adds an icon and lets it work with no internet.
 
 **iPhone or iPad**
-1. Open **[the synth](https://nxlx-systems.github.io/nxlx-nightbloom-01/)** in **Safari**.
+1. Open **[the synth](https://nxlx-systems.github.io/nxlx-nightbloom/)** in **Safari**.
 2. Tap **Share**, then **Add to Home Screen**.
 
 **Android phones and tablets, Fire included**
@@ -95,7 +95,7 @@ Nightbloom No.01 makes moving and changing light patterns, and some settings can
 
 ## About this repository
 
-This repository holds only the built app, served by GitHub Pages at [nxlx-systems.github.io/nxlx-nightbloom-01](https://nxlx-systems.github.io/nxlx-nightbloom-01/). The source is kept separately. The screenshots were taken in a simulated browser.
+This repository holds only the built app, served by GitHub Pages at [nxlx-systems.github.io/nxlx-nightbloom](https://nxlx-systems.github.io/nxlx-nightbloom/). The source is kept separately. The screenshots were taken in a simulated browser.
 
 ## Licence
 
