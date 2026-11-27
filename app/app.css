@@ -1,0 +1,411 @@
+/* NXLX House, Shaders area. Mothlight No.01 standalone: picture and presets | tabs and panel, transport at the foot. */
+@font-face{font-family:"Archivo";src:url(fonts/archivo-latin.06fa7831.woff2) format("woff2");font-weight:400 900;font-style:normal;font-display:swap}
+@font-face{font-family:"JetBrains Mono";src:url(fonts/jetbrains-mono-500-latin.6c95bc2f.woff2) format("woff2");font-weight:500;font-style:normal;font-display:swap}
+:root{--ground:#0B0B0D;--raised:#141417;--control:#1C1C20;--pressed:#26262B;--line:#2C2C33;--edge:#6C6C76;
+--text:#F2EFE8;--text-2:#B4B1AA;--text-3:#8C8A85;--text-off:#6E6D69;--on-colour:#0B0B0D;
+--area-shaders:#FF4FA3;--live:#00E0FF;--attention:#FF9500;--problem:#FF453A;
+--font-sans:"Archivo",system-ui,sans-serif;--font-mono:"JetBrains Mono",ui-monospace,monospace;
+--s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--radius:3px;--radius-inner:2px;
+--stroke-hair:1px;--stroke-mark:2px;--hit:44px;--hit-live:56px;--hit-big:72px;
+--t-quick:120ms;--ease:cubic-bezier(.2,0,0,1);--area:var(--area-shaders);color-scheme:dark}
+
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:var(--ground);color:var(--text);font:500 16px/22px var(--font-sans);overflow:hidden;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer}
+.caption{font:600 12px/16px var(--font-sans);letter-spacing:.08em;text-transform:uppercase;color:var(--text-3)}
+.num{font:500 14px/18px var(--font-mono);font-variant-numeric:tabular-nums}
+.num-small{font:500 12px/16px var(--font-mono);font-variant-numeric:tabular-nums}
+
+#app{height:100%;display:grid;grid-template-rows:52px minmax(0,1fr) auto}
+
+/* Place bar: the one flood. It holds only Menu (and Full screen on a computer, D64) */
+.place{display:flex;align-items:center;gap:var(--s3);background:var(--area);color:var(--on-colour);padding:0 var(--s4);min-width:0}
+.place h1{margin:0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:900 20px/24px var(--font-sans);letter-spacing:.06em;text-transform:uppercase}
+.place .spacer{flex:1}
+.place button{min-height:var(--hit);padding:0 var(--s3);background:transparent;color:var(--on-colour);
+  border:var(--stroke-hair) solid var(--on-colour);border-radius:var(--radius);font:600 14px/18px var(--font-sans)}
+#helpOpen[aria-pressed="true"]{background:var(--on-colour);color:var(--area)}
+/* MIDI learn: while it runs, its hint and Done take the title's place, so nothing below moves */
+.learnbar{display:flex;align-items:center;gap:var(--s2);min-width:0;font:600 14px/18px var(--font-sans)}
+.learnbar b{font-weight:900;text-transform:uppercase;letter-spacing:.04em;white-space:nowrap}
+.learnbar span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.place .learnbar button{background:var(--on-colour);color:var(--area)}
+@media (max-width:400px){ .place{gap:var(--s2);padding:0 var(--s2)} .place h1{font-size:15px;letter-spacing:.02em} .place button{padding:0 var(--s2)} #fps{display:none} }
+
+main{display:grid;grid-template-columns:minmax(0,46fr) minmax(0,54fr);gap:var(--s4);min-height:0;padding:var(--s3) var(--s4)}
+.col{display:flex;flex-direction:column;gap:var(--s3);min-height:0;min-width:0}
+
+/* The picture, with its chips small in its top-left corner: only Frozen, Blackout and Screen, each only while true.
+   They sit over this preview only, never on the real output or a second screen (D64).
+   The box is sized by its width, never by a height limit: a height limit on a full-width box made it wider than
+   16:9, and the picture inside showed black bars at its sides. The card's edge is on the picture itself, centred,
+   so no strip of card shows beside a narrower picture (1.2.3) */
+.now{display:flex;flex-direction:column;min-height:0;flex:none}
+.frame{position:relative;width:min(100%,calc((100vh - 290px) * 16 / 9));margin:0 auto;aspect-ratio:16/9;background:#000;
+  border-radius:var(--radius);overflow:hidden;box-shadow:0 0 0 var(--stroke-hair) var(--line)}
+#out{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:contain;background:#000}
+.chips{position:absolute;left:var(--s2);right:var(--s2);top:var(--s2);z-index:1;display:flex;flex-wrap:wrap;gap:var(--s1);pointer-events:none}
+.chip{font:500 11px/16px var(--font-mono);letter-spacing:.04em;text-transform:uppercase;padding:1px var(--s2);background:rgba(11,11,13,.75);
+  border-radius:var(--radius-inner);border:var(--stroke-hair) solid var(--edge);color:var(--text-2);white-space:nowrap}
+.chip.attn{border-color:var(--attention);color:var(--attention)}
+.chip.prob{background:var(--problem);border-color:var(--problem);color:var(--on-colour)}
+
+/* Presets, with their own caption */
+.presets{flex:1;min-height:0;max-height:120px;display:flex;flex-direction:column;gap:var(--s1)}
+.caprow{display:flex;justify-content:space-between;align-items:baseline;gap:var(--s2);flex:none}
+.hint{font:500 11px/16px var(--font-mono);letter-spacing:.04em;text-transform:uppercase;color:var(--text-off);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.mems{flex:1;min-height:var(--hit-live);max-height:64px;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:var(--s2)}
+.mem{position:relative;background:var(--control);border:var(--stroke-hair) solid var(--line);border-radius:var(--radius);overflow:hidden;min-width:0;
+  display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;padding:var(--s1) var(--s1) var(--s1) 6px;text-align:left}
+.mem b{font:600 14px/18px var(--font-sans)}
+.mem small{font:500 10px/14px var(--font-mono);letter-spacing:.02em;text-transform:uppercase;color:var(--text-3);white-space:nowrap}
+.mem.empty b{color:var(--text-3)}
+.mem:active{background:var(--pressed)}
+.mem[aria-pressed="true"]{background:var(--pressed);box-shadow:inset 0 calc(-1 * var(--stroke-mark)) 0 var(--area)}
+.hold{position:absolute;left:0;bottom:0;height:var(--stroke-mark);width:0;background:currentColor}
+
+/* Tabs and the panel. The open tab joins the panel's raised surface like a folder tab, the others sit back, and the
+   panel's top edge is the 1px line under the row. No shadows, no glows (D64) */
+.col.ctl{position:relative;gap:0}
+/* the row runs edge to edge with the panel, and the tabs share it equally; a label that needs more than its share
+   (Source on a 320 px phone) takes its own width and the others share the rest (1.2.4) */
+.tabs{display:flex;gap:var(--s1);flex-shrink:0;padding:0;position:relative;z-index:1}
+.tab{flex:1 1 0;min-width:max-content;min-height:var(--hit);margin-bottom:6px;padding:0 2px;white-space:nowrap;background:transparent;
+  border:var(--stroke-hair) solid var(--line);border-bottom:0;border-radius:var(--radius) var(--radius) 0 0;font:600 15px/18px var(--font-sans);color:var(--text-2)}
+.tab[aria-selected="true"]{background:var(--raised);color:var(--text);margin-bottom:-1px;box-shadow:inset 0 var(--stroke-mark) 0 var(--area)}
+.panel{flex:1;min-height:0;display:flex;flex-direction:column;background:var(--raised);border:var(--stroke-hair) solid var(--line);
+  border-radius:0 0 var(--radius) var(--radius);padding:var(--s3) var(--s3) 0}
+/* what stays at the top of a panel while the rest scrolls: Solo | Duo and A | B | Mix, or Trails On | Off */
+.pin{flex:none;display:flex;flex-direction:column;gap:var(--s2);padding-bottom:10px;border-bottom:var(--stroke-hair) solid var(--line);margin-bottom:10px}
+.pinrow{display:flex;gap:10px;align-items:stretch}
+.pinrow .sd{flex:2 1 0}
+.pinrow .seg{flex-wrap:nowrap}
+.pinrow .seg button{min-width:0;padding:0 var(--s1)}
+.pinrow .parts{flex:3 1 0}
+/* A | B | Mix: a lighter switch inside the panel, underline only */
+.parts{display:flex;border:var(--stroke-hair) solid var(--line);border-radius:var(--radius);overflow:hidden}
+.parts button{flex:1;min-width:0;min-height:var(--hit);background:transparent;border:0;border-left:var(--stroke-hair) solid var(--line);font:600 14px/18px var(--font-sans);color:var(--text-2)}
+.parts button:first-child{border-left:0}
+.parts button[aria-pressed="true"]{color:var(--text);background:var(--control);box-shadow:inset 0 calc(-1 * var(--stroke-mark)) 0 var(--area)}
+.page{flex:1;min-height:0;display:flex;flex-direction:column;gap:var(--s3);padding-bottom:var(--s3)}
+/* Scroll cues: an area that does not show everything says so without moving anything for you. A thin track at its
+   edge shows where you are and how much there is, and a quiet line under it says "Scroll for more" until the end. */
+.scrollbox{position:relative;flex:1;min-height:0;display:flex;flex-direction:column}
+.scrollbox.scrolls>.page{padding-right:var(--s4)}
+.scrolltrack{position:absolute;top:var(--s1);bottom:var(--s1);right:0;width:4px;background:var(--line);border-radius:var(--radius-inner);pointer-events:none}
+.scrolltrack>div{width:100%;height:24px;background:var(--text-3);border-radius:var(--radius-inner)}
+.morenote{flex-shrink:0;margin:0;padding:6px 0 8px;text-align:center;font:600 12px/16px var(--font-sans);letter-spacing:.08em;text-transform:uppercase;color:var(--text-3)}
+.choices{display:flex;flex-direction:column;gap:var(--s2)}
+.choice{display:grid;grid-template-columns:96px minmax(0,1fr);align-items:center;gap:var(--s2)}
+.choice.stack{grid-template-columns:minmax(0,1fr);gap:var(--s1)}
+.seg{display:flex;flex-wrap:wrap;gap:2px;background:var(--line);border:var(--stroke-hair) solid var(--line);border-radius:var(--radius);overflow:hidden}
+.seg button{flex:1 1 0;min-width:52px;min-height:var(--hit);padding:0 var(--s2);background:var(--control);border:0;font:600 14px/18px var(--font-sans);white-space:nowrap}
+.seg button[aria-pressed="true"]{background:var(--pressed);box-shadow:inset 0 calc(-1 * var(--stroke-mark)) 0 var(--area)}
+.choice.big .seg button{min-height:52px;font-size:16px}
+.choice.list .seg{flex-direction:column;flex-wrap:nowrap}
+.choice.list .seg button{text-align:left;padding:var(--s1) var(--s3);white-space:normal}
+.say{margin:0;font:500 14px/20px var(--font-sans);color:var(--text-2)}
+.say b{color:var(--text);font-weight:600}
+.sourcehelp{display:flex;flex-direction:column;gap:var(--s2);padding-left:104px}
+.camrow{align-items:stretch}
+.camrow .fader{flex:0 1 calc((100% - var(--s2)) / 2);max-width:none}
+.camnote{flex:1 1 40%;align-self:center;display:flex;flex-direction:column;gap:var(--s2);min-width:0}
+/* faders keep a hand-sized length: up to 300 px, shorter when the window is short, never the whole window */
+.faders{flex:0 1 300px;min-height:0;max-height:300px;display:flex;gap:var(--s2)}
+.fader{flex:1 1 0;min-width:0;max-width:110px;display:flex;flex-direction:column;align-items:center;gap:var(--s1);min-height:0}
+/* the LFO page: a wider gap between LFO 1's pair and LFO 2's pair; on an upright phone each pair has its own row */
+.faders.pairs .fader:nth-child(2){margin-right:var(--s5)}
+@media (max-width:700px) and (min-height:521px){
+  .faders.pairs .fader{flex:0 1 calc((100% - var(--s2)) / 2)}
+  .faders.pairs .fader:nth-child(2){margin-right:0}
+}
+.track{position:relative;flex:1;width:100%;min-height:40px;background:var(--control);border:var(--stroke-hair) solid var(--line);border-radius:var(--radius);touch-action:none}
+.track .fill{position:absolute;left:50%;width:2px;margin-left:-1px;background:var(--text-3)}
+.track .cap{position:absolute;left:var(--s1);right:var(--s1);height:6px;margin-top:-3px;background:var(--text);border-radius:var(--radius-inner)}
+.track.held{background:var(--pressed)}
+#renderInfo{flex:2 1 0;min-width:0;align-self:center;margin:0 0 0 var(--s2);color:var(--text-2)}
+#renderInfo p{margin:0 0 var(--s1)}
+#renderInfo a{color:var(--text);text-decoration:underline;text-underline-offset:2px}
+.fader .caption{max-width:100%;min-height:32px;text-align:center;letter-spacing:.04em}
+
+/* pads side by side share one header row (name, then readout), so the pads themselves always line up */
+.pads{flex:1;min-height:0;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:var(--s1) var(--s3)}
+.padbox{display:contents}
+.pad{position:relative;flex:1;min-height:0;background:var(--control);border:var(--stroke-hair) solid var(--line);border-radius:var(--radius);touch-action:none;overflow:hidden}
+.pad.held{background:var(--pressed)}
+.pad .h,.pad .v{position:absolute;background:var(--line)}
+.pad .h{left:0;right:0;top:50%;height:1px}
+.pad .v{top:0;bottom:0;left:50%;width:1px}
+.pad .dot{z-index:1;position:absolute;width:20px;height:20px;margin:-10px 0 0 -10px;background:var(--text);border-radius:var(--radius)}
+.pad .edge{position:absolute;font:600 12px/16px var(--font-sans);color:var(--text-3);background:inherit;padding:0 var(--s1)}
+.pad .top{top:var(--s1);left:50%;transform:translateX(-50%)}
+.pad .bottom{bottom:var(--s1);left:50%;transform:translateX(-50%)}
+.pad .left{left:var(--s1);top:50%;margin-top:-8px}
+.pad .right{right:var(--s1);top:50%;margin-top:-8px}
+/* D51: a fader's number and a pad's name are buttons that put it back. The hit area grows up and to the sides, never
+   down, so it can never take a touch meant for the top of the fader or pad below it */
+/* a finger-sized button (40 px tall, the full fader width); the underline sits under the number itself */
+.back{min-height:40px;background:none;border:0;color:inherit;padding:0 var(--s1);border-radius:0;text-decoration:underline transparent var(--stroke-hair);text-underline-offset:3px}
+.fader .back{align-self:stretch;display:flex;align-items:flex-end;justify-content:center;padding-bottom:2px}
+.padnums.back{justify-content:flex-end;padding-bottom:2px}
+.back.moved{text-decoration-color:var(--edge)}
+.back:active{color:var(--text-2)}
+.idle .back{cursor:default}
+.padnums{text-align:left;display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0}
+.padnums .num-small{display:flex;flex-wrap:wrap;gap:0 var(--s2)}
+.padnums .num-small span{white-space:nowrap}
+.padnums .num-small span+span::before{content:"\B7  ";white-space:pre}
+
+/* What has no effect in the current setting */
+.idle{opacity:.4}
+/* a greyed tab keeps its solid surface, so an open one still joins its panel; only its name dims */
+.tab.idle{opacity:1;color:var(--text-off)}
+
+/* Menu: home base. It opens over the controls area only, so the picture, the presets and the bottom bar stay */
+.menupanel{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;background:var(--raised);border:var(--stroke-hair) solid var(--line);
+  border-radius:var(--radius);padding:var(--s3) var(--s3) 0}
+.menuhead{display:flex;align-items:center;justify-content:space-between;gap:var(--s2);flex:none;min-height:var(--hit);padding:0 0 var(--s2);
+  border-bottom:var(--stroke-hair) solid var(--line);margin-bottom:var(--s1)}
+.crumb{font:600 12px/16px var(--font-sans);letter-spacing:.08em;text-transform:uppercase;color:var(--text-3)}
+.crumb b{color:var(--text);font-weight:600}
+.btn{min-height:40px;padding:0 var(--s3);background:var(--control);color:var(--text);border:var(--stroke-hair) solid var(--line);border-radius:var(--radius);font:600 14px/18px var(--font-sans)}
+.btn:active{background:var(--pressed)}
+.btn.sm{min-height:36px;padding:0 10px;font-size:13px}
+.btn.big{min-height:52px;font-size:16px;flex:none}
+.menupage{gap:var(--s2);overflow-x:hidden;overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain}
+.mlist{display:flex;flex-direction:column}
+.mitem{display:flex;align-items:center;gap:var(--s3);min-height:50px;padding:var(--s1);text-align:left;background:transparent;border:0;border-bottom:var(--stroke-hair) solid var(--line);border-radius:0}
+.mitem:last-child{border-bottom:0}
+.mitem:hover,.mitem:focus-visible{background:var(--control)}
+.mwords{flex:1;min-width:0}
+.mwords b{display:block;font:600 15px/20px var(--font-sans)}
+.mwords span{display:block;font:500 12px/16px var(--font-sans);color:var(--text-3)}
+.mitem i{font:500 14px/18px var(--font-mono);font-style:normal;color:var(--text-3)}
+.ver{margin:var(--s2) 0 0;font:500 12px/16px var(--font-mono);color:var(--text-3)}
+.plist{display:flex;flex-direction:column}
+.prow{display:grid;grid-template-columns:30px minmax(0,1fr) auto;align-items:center;gap:var(--s2);min-height:48px;border-bottom:var(--stroke-hair) solid var(--line)}
+.prow.wide{grid-template-columns:minmax(0,1fr) auto auto}
+.prow:last-child{border-bottom:0}
+.prow>b{font:600 14px/18px var(--font-sans)}
+.prow .nm{font-size:14px;line-height:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.prow .nm.empty{color:var(--text-off)}
+.prow .num-small{color:var(--text-3)}
+.acts{display:flex;gap:var(--s1)}
+/* Output: Invert, Video out and NDI out side by side, so it fits a 900 x 600 window with no scrolling */
+.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s2)}
+.trio .seg button{min-width:0}
+.menupage .faders{flex:1 1 132px;height:auto;min-height:112px;max-height:240px}
+.menupage .fader{flex:0 0 104px}
+#outInfo{margin:0;color:var(--text-2)}
+/* a window about 600 tall (the Mac app at its smallest, 900 x 600): Output keeps every control with no scrolling */
+@media (max-height:680px) and (min-height:521px){
+  .menupage,.menupage .choices{gap:6px}
+  .menupage .seg button{min-height:40px}
+  .menuhead{min-height:40px;padding-bottom:6px}
+  .menupage .faders{flex-basis:124px}
+}
+
+/* Transport */
+.transport{display:flex;gap:var(--s2);align-items:stretch;border-top:var(--stroke-hair) solid var(--line);background:var(--raised);padding:var(--s2) var(--s4)}
+.transport .mid{flex:1;display:flex;gap:var(--s2);justify-content:center}
+.tbtn{position:relative;min-height:var(--hit-live);min-width:96px;padding:0 var(--s3);background:var(--control);border:var(--stroke-hair) solid var(--line);
+  border-radius:var(--radius);font:600 14px/18px var(--font-sans);overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.tbtn small{font:500 11px/16px var(--font-mono);letter-spacing:.04em;text-transform:uppercase;color:var(--text-3)}
+.tbtn:active{background:var(--pressed)}
+.tbtn[aria-pressed="true"]{background:var(--pressed);box-shadow:inset 0 calc(-1 * var(--stroke-mark)) 0 var(--area)}
+.tbtn.danger{border-color:var(--problem);color:var(--problem)}
+.sep{width:1px;background:var(--line)}
+:focus-visible{outline:var(--stroke-mark) solid var(--area);outline-offset:2px}
+
+/* Learn: mappable controls get a dashed attention outline, the chosen one a solid one */
+body.learning .track,body.learning .pad,body.learning .mem,body.learning .seg:not(.local) button,body.learning .tbtn{outline:var(--stroke-hair) dashed var(--attention);outline-offset:1px}
+body.learning .target{outline:var(--stroke-mark) solid var(--attention)!important}
+
+/* Perform: the picture alone */
+body.perform #app{visibility:hidden}
+body.perform #out{position:fixed;inset:0;visibility:visible;z-index:1}
+/* the picture alone on a second screen (index.html?out=1, the iOS app's output window), black bars where shapes differ */
+html.out body{background:#000}
+html.out #app{visibility:hidden}
+html.out #out{position:fixed;inset:0;visibility:visible;z-index:1}
+html.out #back,html.out #msg,html.out #help,html.out .chips{display:none!important}
+#back{position:fixed;right:var(--s4);bottom:var(--s4);z-index:2;min-height:var(--hit-live);padding:0 var(--s4);background:var(--raised);color:var(--text);
+  border:var(--stroke-hair) solid var(--line);border-radius:var(--radius);font:600 14px/18px var(--font-sans)}
+
+/* Messages: problems stay until closed (attention border); good news and tips fade (quiet border) */
+#msg{display:flex;align-items:center;gap:var(--s3);position:fixed;left:50%;top:60px;transform:translateX(-50%);z-index:6;max-width:80%;background:var(--raised);border:var(--stroke-hair) solid var(--attention);
+  color:var(--text);border-radius:var(--radius);padding:var(--s2) var(--s3);font:500 14px/20px var(--font-sans)}
+#msg[hidden]{display:none}
+#msg.note{border-color:var(--edge)}
+#msgClose{flex:none;min-height:var(--hit);padding:0 var(--s3);background:var(--control);color:var(--text);border:var(--stroke-hair) solid var(--line);border-radius:var(--radius);font:600 14px/18px var(--font-sans)}
+
+@media (max-width:900px){ .tbtn{min-width:72px;padding:0 var(--s2)} }
+/* Phones and small windows: a page that does not fit scrolls, with its faders and pads kept playable */
+@media (max-width:900px),(max-height:520px){
+  .page{overflow-x:hidden;overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain}
+  .faders{flex:none;height:150px}
+  .pads{flex:none;height:150px}
+}
+/* with a mouse or trackpad the browser's own thin scroll bar shows (it can be dragged) and the drawn track steps aside */
+@media (hover:hover) and (pointer:fine){ .page{scrollbar-width:thin} .scrolltrack{display:none} }
+/* on a touch screen the drawn track stands in for the browser's scroll bar, which phones hide or fade */
+@media (pointer:coarse){ .page{scrollbar-width:none} .page::-webkit-scrollbar{display:none} }
+/* small phones, upright or on their side: tighter tabs, so all six still fit one row */
+@media (max-width:400px),(max-width:700px) and (max-height:520px){ .tabs{gap:2px} .tab{font-size:13px;letter-spacing:-.01em;padding:0 1px} }
+/* short windows (phones on their side, a laptop at 200%): a slimmer place bar, tabs and pinned rows */
+@media (max-height:520px){
+  #app{grid-template-rows:44px minmax(0,1fr) auto}
+  .place button{min-height:36px}
+  .place h1{font-size:17px;line-height:20px}
+  .tbtn{min-height:var(--hit)} .tbtn small{display:none}
+  .frame{width:min(100%,calc((100vh - 230px) * 16 / 9))}
+  .tab{min-height:40px;margin-bottom:var(--s1)}
+  .panel,.menupanel{padding:var(--s2) var(--s2) 0}
+  .pin{padding-bottom:6px;margin-bottom:6px}
+  /* Trails On | Off (a choice in the pin) as slim as Osc's Solo | Duo, so Trails keeps 100 px on a phone on its side */
+  .pinrow .seg button,.pin>.choice .seg button,.parts button{min-height:40px}
+  .tab{min-height:38px}
+  .morenote{padding:2px 0 4px}
+  .presets{max-height:72px}
+  .mems{max-height:52px;min-height:var(--hit);gap:var(--s1)}
+  .mem{padding:2px;align-items:center;justify-content:center}
+  .sourcehelp{padding-left:0}
+  /* long choices shrink instead of being cut off */
+  .seg button{min-width:0;font-size:13px;white-space:normal;line-height:16px;padding:var(--s1)}
+}
+/* Upright phone: one column, and the transport on two rows. Only with height to spare: a short, narrow window
+   (a small phone on its side, or a laptop at 200% zoom) keeps two columns, or the panels have no room at all */
+@media (max-width:700px) and (min-height:521px){
+  main{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:20px var(--s3)}
+  #fps,#full{display:none}
+  .mem small{display:none}
+  .mem{align-items:center;justify-content:center;padding:2px}
+  .mems{max-height:44px;min-height:var(--hit);gap:6px}
+  .presets{max-height:none;flex:none}
+  .col{gap:var(--s3)}
+  /* the picture spans the panel's width, 16:9 giving its height (D71: 370 x 208 on a 402 x 778 phone, was 304 x 171),
+     held under the room the panels need, so a wider or shorter upright screen gets a slightly narrower picture and Osc
+     keeps about 120 px from 721 px tall up. Short upright phones keep 16vh, below */
+  .frame{width:min(100%,calc((100vh - 568px) * 16 / 9))}
+  .panel,.menupanel{padding:var(--s3) 10px 0}
+  .choice{grid-template-columns:72px minmax(0,1fr)}
+  .sourcehelp{padding-left:80px}
+  .faders{flex-wrap:wrap;height:auto}
+  .fader{flex:1 1 30%;max-width:none;height:130px}
+  /* long choices wrap onto two lines instead of being cut */
+  .seg button{white-space:normal;line-height:16px;padding:var(--s1)}
+  .transport{flex-wrap:wrap}
+  .sep{display:none}
+  .transport .mid{order:3;flex:1 1 100%;gap:var(--s1)}
+  .transport>.tbtn{flex:1}
+  .tbtn{min-width:0;min-height:var(--hit);padding:0 var(--s1)}
+  .mid .tbtn{flex:1 1 0}
+  .tbtn small{display:none}
+  .trio{grid-template-columns:minmax(0,1fr)}
+  .menupage .faders{flex:none;height:auto}
+}
+/* short and narrow: the transport buttons share one row */
+@media (max-width:700px) and (max-height:520px){ #fps{display:none} .tbtn{min-width:0;padding:0 var(--s1)} .transport .mid .tbtn,.transport>.tbtn{flex:1 1 0} .transport{padding:var(--s1) var(--s2)} main{gap:var(--s2);padding:var(--s2)} .sep{display:none} .mem{padding:var(--s1)} }
+/* Short screens that are not phones (the Fire 7, 1024 x 600): the panels fit with no scrolling, as in 1.1, so the
+   faders get every pixel the rows around them can give up. Touch targets stay 40 px or more (D64) */
+@media (min-width:701px) and (min-height:521px) and (max-height:700px){
+  #app{grid-template-rows:44px minmax(0,1fr) auto}
+  .place button{min-height:40px}
+  main{padding:var(--s2) var(--s4);gap:var(--s3)}
+  .col{gap:var(--s2)}
+  .presets{max-height:70px;gap:2px}
+  .mems{min-height:var(--hit);max-height:52px}
+  .tab{min-height:40px;margin-bottom:var(--s1)}
+  .panel,.menupanel{padding:var(--s2) var(--s3) 0}
+  .pin{gap:var(--s1);padding-bottom:var(--s1);margin-bottom:var(--s2)}
+  .seg button,.parts button{min-height:40px}
+  .choices{gap:6px}
+  .page{gap:var(--s2);padding-bottom:var(--s2)}
+  .fader .caption{min-height:28px}
+  .morenote{padding:2px 0 4px}
+  .transport{padding:6px var(--s4)}
+  .tbtn{min-height:48px}
+}
+/* short upright phones (an iPhone SE, 320 x 640): a smaller picture and tighter rows, so the panel keeps room to play */
+@media (max-width:700px) and (min-height:521px) and (max-height:720px){
+  main{gap:var(--s3)}
+  .frame{width:min(100%,calc(16vh * 16 / 9))}
+  .panel,.menupanel{padding-top:var(--s2)}
+  .pin{padding-bottom:6px;margin-bottom:6px}
+  .tab{margin-bottom:var(--s1)}
+  .morenote{padding:var(--s1) 0 6px}
+  .fader{height:130px}
+}
+@media (prefers-reduced-motion:reduce){ *{transition:none!important} }
+
+/* Help: one panel over everything, read and closed */
+#help{position:fixed;inset:0;z-index:7;background:rgba(11,11,13,.82);display:flex;align-items:center;justify-content:center;padding:var(--s4)}
+.helpwrap{width:100%;max-width:640px;max-height:100%;display:flex;flex-direction:column;background:var(--raised);
+  border:var(--stroke-hair) solid var(--line);border-top:var(--stroke-mark) solid var(--area);border-radius:var(--radius);overflow:hidden}
+.helpscroll{flex:0 1 auto}
+.helpbox{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;-webkit-user-select:text;user-select:text;padding:var(--s4) var(--s5);font:500 14px/20px var(--font-sans)}
+.helpbox:focus-visible{outline-offset:-2px}
+.helpscroll .scrolltrack{right:var(--s2)}
+.helpwrap .morenote{margin:0;padding:var(--s2);border-top:var(--stroke-hair) solid var(--line)}
+.helpbox h2{margin:0 0 var(--s3);font:900 20px/24px var(--font-sans);letter-spacing:.06em;text-transform:uppercase}
+.helpbox h3{margin:var(--s4) 0 var(--s2);font:600 12px/16px var(--font-sans);letter-spacing:.08em;text-transform:uppercase;color:var(--text-3)}
+.helpbox ul{margin:0;padding-left:var(--s5)}
+.helpbox li{margin:0 0 var(--s1)}
+.helpbox p{margin:var(--s3) 0 0}
+.helpbox .safety{margin:0;padding:var(--s2) var(--s3);border:var(--stroke-hair) solid var(--attention);border-radius:var(--radius)}
+.helpbox .num-small{color:var(--text-3)}
+.helpbtns{display:flex;flex-wrap:wrap;gap:var(--s2);margin-top:var(--s3)}
+.helpbtns button,.btnlike{display:inline-flex;align-items:center;min-height:var(--hit);padding:0 var(--s3);background:var(--control);color:var(--text);
+  border:var(--stroke-hair) solid var(--line);border-radius:var(--radius);font:600 14px/18px var(--font-sans);cursor:pointer}
+.helpbtns button:active,.btnlike:active{background:var(--pressed)}
+#updGo{background:var(--text);color:var(--on-colour);border-color:var(--text)}   /* the one primary button in Help */
+.helpnote{color:var(--text-2)}
+.helpbox a{color:var(--text);text-decoration:underline;text-underline-offset:2px}
+#pasteBox{display:block;box-sizing:border-box;width:100%;margin-top:var(--s3);padding:var(--s2);background:var(--ground);color:var(--text);
+  border:var(--stroke-hair) solid var(--edge);border-radius:var(--radius);font:500 12px/16px var(--font-mono);resize:vertical}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+#helpClose{margin-top:var(--s4);min-height:var(--hit);min-width:96px;padding:0 var(--s4);background:var(--control);border:var(--stroke-hair) solid var(--line);border-radius:var(--radius);font:600 14px/18px var(--font-sans)}
+/* Phones on their side (an iPhone 16 Pro shows 874 x 402): a narrower picture column, so the six tabs keep one row;
+   bigger type on the controls. Touch screens only, so a short desktop window keeps its layout. */
+@media (max-height:520px) and (pointer:coarse){
+  .place{padding:0 var(--s3)}
+  main{grid-template-columns:minmax(0,44fr) minmax(0,56fr);gap:var(--s3);padding:var(--s3)}
+  .caption{font-size:13px}
+  .choice{grid-template-columns:84px minmax(0,1fr)}
+  /* up to five choices share one row (four or more at 14 px); six or more (the LFO targets) become a grid of four,
+     two readable rows instead of seven crushed into one */
+  .seg button{font-size:15px;line-height:18px;padding:var(--s1) 2px}
+  .seg:has(>button:nth-child(4)) button{font-size:14px}
+  .seg:has(>button:nth-child(6)){display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+  .seg:has(>button:nth-child(6))>button:last-child:nth-child(4n+3){grid-column:span 2}
+  /* fader names in plain case, so Saturation and Brightness fit under a fader a sixth of the page wide */
+  .fader .caption{font-size:12px;letter-spacing:0;text-transform:none;hyphens:auto;overflow-wrap:break-word}
+  .tbtn{font-size:15px}
+}
+/* Upright phones, touch screens only: longer fader travel, three faders a row so a fourth keeps its width, taller
+   pads, 13 px small text */
+@media (max-width:700px) and (min-height:521px) and (pointer:coarse){
+  .place h1{font-size:17px}
+  .place button{min-height:40px}
+  .seg:has(>button:nth-child(4)) button{font-size:13px;letter-spacing:-.03em}
+  .fader{flex:0 1 calc((100% - 16px) / 3);height:170px}
+  .camrow .fader{flex:0 1 calc((100% - var(--s2)) / 2)}
+  .pads{height:auto;min-height:220px;flex:1}
+  .caption,.morenote,.pad .edge{font-size:13px}
+  .fader .caption{font-size:12px}
+  .seg button{padding:var(--s1) 2px;letter-spacing:-.01em}
+  .tbtn{font-size:15px}
+}
+/* Upright iPad and other upright tablets: one column, the picture on top at up to 38% of the height, then the
+   controls with tall faders and pads, instead of two columns with a tiny picture and empty space below */
+@media (min-width:701px) and (max-width:1024px) and (orientation:portrait) and (pointer:coarse){
+  main{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+  .frame{width:min(100%,calc(38vh * 16 / 9))}
+  .mems{max-height:64px}
+  .faders{height:280px}
+  .pads{height:320px}
+  .fader .caption{text-transform:none;letter-spacing:0}
+}

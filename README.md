@@ -1,0 +1,115 @@
+<p align="center">
+  <img src="app/icon-192.png" width="96" height="96" alt="Nightbloom No.01 icon">
+</p>
+
+<h1 align="center">Nightbloom No.01</h1>
+
+<p align="center">
+  <b>A live video synth for VJ sets. Patterns, feedback trails and colour, drawn by your phone, tablet or computer.<br>Free, offline, no account.</b>
+</p>
+
+<p align="center">
+  <a href="https://nxlx-systems.github.io/nxlx-nightbloom-01/"><b>Open the synth</b></a>
+  &nbsp;·&nbsp;
+  <a href="#install-it">Install it</a>
+  &nbsp;·&nbsp;
+  <a href="https://nxlx.gumroad.com/l/nightbloom">Get it on Gumroad (pay what you want)</a>
+</p>
+
+<p align="center">
+  <img src="docs/tablet-sideways.png" width="560" alt="Nightbloom No.01 held sideways: the picture, eight presets, the Trails page and the transport">
+</p>
+<p align="center">
+  <img src="docs/phone-osc.png" width="240" alt="On a phone held upright: the picture across the full width and the Osc page">
+  &nbsp;
+  <img src="docs/phone-menu.png" width="240" alt="The Menu: presets, output, MIDI, Random, backups and help">
+</p>
+
+Nightbloom No.01 was called Mothlight No.01 until version 1.2.1. Same instrument: settings, presets, MIDI maps and backups carry over.
+
+---
+
+## What it does
+
+| Feature | What it does |
+|---|---|
+| **Two pattern engines** | Solo (two oscillators, one bending the other) or Duo (two full oscillators and a mix). Or use your camera as the source. |
+| **Feedback trails** | Length, key, sharpen and edges, plus Frames (mixes in the picture from 2 to 60 frames ago, like an echo) or Smear (a long exposure), so patterns trail, repeat and grow. |
+| **Warp** | Mirror, zoom, turn and slide, all working on the trails as they build. |
+| **Colour, last** | Colour is decided after the feedback, so any pattern, the camera or the trails can wear any colour. |
+| **Two LFOs** | Slow movers you can send to zoom, turn, bend, angle, hue or key, so the picture keeps moving on its own. |
+| **Made to perform** | Perform (picture only), Freeze, Fade, Clear, Random, eight presets, and Blackout on a hold. Tap the number above a fader to put it back where it starts. |
+| **MIDI learn** | Map a knob to any control in a few taps, in browsers with Web MIDI. |
+| **Works offline** | Install it once and it opens with no internet. It updates only when you tap Update now, so it never changes in the middle of a set. |
+| **Backups** | Save your settings, presets and MIDI map to one small file, and restore them on any device. |
+| **Private** | Everything stays on your device. No account, no tracking, no ads. |
+
+## Install it
+
+It runs in any up-to-date web browser with WebGL 2. Installing it adds an icon and lets it work with no internet.
+
+**iPhone or iPad**
+1. Open **[the synth](https://nxlx-systems.github.io/nxlx-nightbloom-01/)** in **Safari**.
+2. Tap **Share**, then **Add to Home Screen**.
+
+**Android phones and tablets, Fire included**
+1. Open the synth in your browser.
+2. Open the browser's menu, then **Install app** or **Add to Home screen**.
+
+**Computer**
+- **Chrome or Edge:** use the install button in the address bar.
+- **Safari on a Mac:** choose **File**, then **Add to Dock**.
+- Any other browser: bookmark it.
+
+**Had Mothlight installed from the old address?** Make a backup in its Menu first, then install Nightbloom from the new address and restore the backup there. The old address now only shows a page that links here.
+
+## How it works: the ideas behind it
+
+**One straight signal path.** The tabs run left to right in the order the picture flows:
+
+- **Source:** the synth or the camera.
+- **Osc:** the oscillators make a pattern in brightness only.
+- **Trails:** feeds the picture back into itself.
+- **Warp:** folds, zooms and slides the feedback.
+- **Colour:** decides the colours once, near the end.
+- **LFO:** the two LFOs reach back into every stage.
+
+**Ideas borrowed from the instruments we love.** The oscillators, keying and modulation follow the spirit of video synths like Lumen and Vsynth. The feedback stage takes the idea behind processors like VSERPI and Waaave Pool: a picture fed back with zoom, turn and shift, plus frames from the past. Those instruments are other people's work, named here only as inspiration; Nightbloom No.01 is not connected with them.
+
+**Open shader files.** Each stage is an ISF shader, a format many VJ tools read. The four files are in [`isf/`](isf/), still under their first name (mothlight-solo.fs and so on). They have not yet been tried in other ISF software, and Frames and Smear only work inside Nightbloom.
+
+**Why the name.** A night bloom is a flower that opens only after dark, and this one is played in dark rooms. The icon is a real frame from the app, the rainbow bloom. No.01 is a model number, like hardware.
+
+## Tried on
+
+- **iPhone 16 Pro**, in our iPhone test app, which loads this same app page: 1.2.4's full-width preview and tab row, upright and sideways. In Safari, an earlier version (0.5) opened and played, also from its home screen icon and in Airplane mode.
+- **iPhone 17 Pro**, in our iPhone test app: the camera in 1.2.0, and a MIDI controller connected in 1.2.1.
+- **Amazon Fire 7 (2019)**: the full Fire test suite passed on 1.2.4 inside our Android test app. Earlier, version 0.5.7 opened and played in the Silk browser, held sideways, at 60 frames a second by the app's own counter.
+- **Not yet tried on a device:** the 1.2 layout in a phone's web browser, computer web browsers, and the camera's Front and Back choice and zoom.
+- **Everything else:** not yet tested. If it runs on yours, or does not, tell us.
+- **MIDI** needs Web MIDI: Chrome or Edge on a computer, or Chrome on Android. Safari does not have it.
+
+## Light safety
+
+Nightbloom No.01 makes moving and changing light patterns, and some settings can flicker. If you or anyone watching has photosensitive epilepsy, or a pattern makes you feel unwell, stop and look away. Hold Blackout to stop the picture.
+
+## About this repository
+
+This repository holds only the built app, served by GitHub Pages at [nxlx-systems.github.io/nxlx-nightbloom-01](https://nxlx-systems.github.io/nxlx-nightbloom-01/). The source is kept separately. The screenshots were taken in a simulated browser.
+
+## Licence
+
+- **The app:** PolyForm Noncommercial 1.0.0, with permission to perform with it at paid shows, gigs and events. Selling the app itself, or bundling it into something you sell, needs written permission.
+- **The shaders** in `isf/`: Apache 2.0.
+- **The fonts:** SIL Open Font License 1.1.
+
+See [LICENSE.txt](LICENSE.txt) and [`licences/`](licences/). The name Nightbloom No.01, the NXLX.Systems name and the icon are not covered by these licences. Copyright 2026 NXLX.Systems.
+
+---
+
+<p align="center">
+  Made by Anthony Giglio of NXLX.Systems, Saskatoon.<br>
+  <a href="https://nxlx.gumroad.com">More from NXLX</a>
+  &nbsp;·&nbsp;
+  <a href="https://instagram.com/nxlx.systems">Instagram</a>
+</p>
