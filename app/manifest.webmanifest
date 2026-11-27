@@ -1,7 +1,7 @@
 {
   "name": "Nightbloom No.01",
   "short_name": "Nightbloom",
-  "description": "Nightbloom No.01: a light that opens after dark. A live video synth with feedback trails, drawn on this device.",
+  "description": "Nightbloom No.01: a live video synth with feedback trails, drawn on this device.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "fullscreen",

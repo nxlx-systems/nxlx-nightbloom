@@ -20,7 +20,7 @@ fine stripes and trails can still flicker.
 TWO WAYS TO OPEN IT
 -------------------
 1. From its web address (best, and the only way that installs):
-   https://nxlx-systems.github.io/nxlx-nightbloom-01/
+   https://nxlx-systems.github.io/nxlx-nightbloom/
    Open it once while online. After that it works with no internet.
 
 2. From this folder, on a computer:
