@@ -1626,7 +1626,8 @@
     : 'This copy was opened from a downloaded file. It updates by downloading it again; the web address updates from here.'; }
 
   $('bkSave').onclick = async () => {
-    const name = 'nightbloom-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+    const d = new Date(), p2 = v => String(v).padStart(2, '0');
+    const name = 'nightbloom-backup-' + d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()) + '.json';   // the local date (1.2.7)
     // the Android app's web view has no downloads and no share sheet: the app asks where with the system's Save
     // screen, and only its answer says whether a file was made (D65)
     if (window.nxFile && nxFile.save) {
