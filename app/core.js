@@ -28,6 +28,12 @@
     for (const i of isf.inputs) if (i.TYPE !== 'image') v[i.NAME] = Array.isArray(i.DEFAULT) ? i.DEFAULT.slice() : i.DEFAULT;
     return v;
   }
+  // a stage clock's speed: signed, at most 3 either way, and kept off zero (as Solo's shader keeps it) so the time
+  // the shader gets, the clock divided by the speed, never blows up
+  function clockRate(v) {
+    const r = +v || 0;
+    return r < 0 ? Math.max(-3, Math.min(r, -1e-3)) : Math.max(1e-3, Math.min(r, 3));
+  }
 
   const VS = 'attribute vec2 pos; varying vec2 isf_FragNormCoord; void main(){ isf_FragNormCoord = pos*.5+.5; gl_Position = vec4(pos,0.,1.); }';
   const BLIT = 'precision mediump float; uniform sampler2D src; uniform float level; varying vec2 isf_FragNormCoord; void main(){ gl_FragColor = vec4(texture2D(src, isf_FragNormCoord).rgb*level, 1.); }';
@@ -186,11 +192,12 @@
             else if (i.TYPE === 'color') gl.uniform4f(loc, v[0], v[1], v[2], v[3]);
           }
           for (const k in st.uniforms) if (u[k]) gl.uniform1f(u[k], st.uniforms[k]);
-          // rate-true clock: keep TIME * rate continuous when the rate moves
+          // rate-true clock: keep TIME * rate continuous when the rate moves. The rate may be negative (Solo's Speed
+          // runs both ways): the clock then runs back, and through zero it only slows to a stop and turns
           let T = time;
           if (st.clockInput) {
-            const r = Math.max(1e-3, Math.min(+st.values[st.clockInput] || 0, 3));
-            if (!frozen) st.clock.scaled = (st.clock.scaled + dt * r) % clockPeriod;
+            const r = clockRate(st.values[st.clockInput]);
+            if (!frozen) st.clock.scaled = ((st.clock.scaled + dt * r) % clockPeriod + clockPeriod) % clockPeriod;
             T = st.clock.scaled / r;
           }
           if (u.TIME) gl.uniform1f(u.TIME, T);
@@ -375,5 +382,5 @@
     };
   }
 
-  root.MothlightCore = { parseISF, defaults, Engine };
+  root.MothlightCore = { parseISF, defaults, clockRate, Engine };
 })(window);

@@ -30,8 +30,10 @@ self.addEventListener('install', e => {
 });
 
 self.addEventListener('activate', e => {
-  // copies kept by earlier versions, under their older names
-  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  // copies kept by earlier versions, under their older names (signal-synth-*, mothlight-app). Only this app's own
+  // names: other NXLX apps (Phase Ten Scorekeeper, phase10-*) share this web address's storage, and deleting their
+  // copies broke them offline (D84)
+  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE && /^(mothlight-|signal-synth-)/.test(k)).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 
 self.addEventListener('fetch', e => {

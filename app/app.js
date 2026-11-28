@@ -40,7 +40,7 @@
   ];
   // How a fader's travel maps to its value, so the useful range gets most of the fader.
   // Slow: fine at the bottom. Middle: fine around zero. Top: fine near the top.
-  const CURVES = { rate: 'slow', bands: 'slow', a_freq: 'slow', b_freq: 'slow', a_rate: 'middle', b_rate: 'middle', lfo1_rate: 'slow', lfo2_rate: 'slow',
+  const CURVES = { rate: 'middle', bands: 'slow', a_freq: 'slow', b_freq: 'slow', a_rate: 'middle', b_rate: 'middle', lfo1_rate: 'slow', lfo2_rate: 'slow',
     cycle: 'middle', zoom: 'middle', turn: 'middle', shiftx: 'middle', shifty: 'middle', feed: 'top' };
   const LFO_TO = [['Off'], ['Zoom', 'drift', ['zoom'], 0.5], ['Turn', 'drift', ['turn'], 0.5], ['Bend', 'gen', ['a_fm', 'bend'], 0.5],
     ['Angle', 'gen', ['a_angle', 'angle'], 0.25, 0.25], ['Hue', 'colour', ['hue'], 0.25, 1], ['Key', 'drift', ['key'], 0.4]];
@@ -1099,7 +1099,8 @@
         if (around) around.set(1);
         if (glow) glow.set(between(0.45, 0.85));
       }
-      const rate = param('gen.rate'); if (rate) rate.set(between(0.05, 0.3));
+      // Solo's Speed stays slow, either way round, as Duo's two Speeds roll both ways (D81)
+      const rate = param('gen.rate'); if (rate) rate.set(between(0.05, 0.3) * (chance(0.5) ? 1 : -1));
     }
     if (randomOn('trails')) {
       roll('drift.edges');
@@ -1743,7 +1744,7 @@
   // phone sends where its clocks are, how fast they turn and when, by the wall clock both pages share.
   function clockNow() {
     const g = S.gen;
-    return { at: Date.now(), phase, rates, solo: g && g.clockInput ? [g.clock.scaled, Math.max(1e-3, Math.min(+g.values[g.clockInput] || 0, 3)), SOURCES[S.source].period] : null };
+    return { at: Date.now(), phase, rates, solo: g && g.clockInput ? [g.clock.scaled, MothlightCore.clockRate(g.values[g.clockInput]), SOURCES[S.source].period] : null };
   }
   // On the screen: where the phone's clocks are by now. The screen eases its own clocks there rather than jumping, at
   // most a quarter turn a second on top of their own speed, so a large gap (the phone was in the background) closes

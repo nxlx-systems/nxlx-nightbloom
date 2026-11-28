@@ -12,7 +12,7 @@
             "NAME": "rate",
             "LABEL": "Speed",
             "TYPE": "float",
-            "MIN": 0.02,
+            "MIN": -3.0,
             "MAX": 3.0,
             "DEFAULT": 0.12
         },
@@ -96,7 +96,8 @@
 
 // Flash safety: Osc A moves at 0.6 of the rate and Osc B at 0.2, and the bend is at most 0.6, so a pixel of A
 // changes at most 0.6 + 0.6 * pi * 0.2 = 0.98 times the rate (B's sine moves at most pi * 0.2 * rate a second,
-// and the bend scales that): under 3 a second with the rate capped at 3.
+// and the bend scales that): under 3 a second with the rate capped at 3. A negative Speed only turns the sign, so
+// every bound here holds for its size, abs(rate), capped at 3 the same way.
 // The slow drift of the angle turns the stripes too, and a turn moves them most past the pixels far from the centre
 // (up to 1.02 from it). With many bands at top speed the drift alone swept stripes past those about 3.5 times a
 // second, so its size is held to half of what the rate leaves of the 3. At usual speeds it is not changed.
@@ -120,15 +121,18 @@ float wavef(float x, int k) {
 
 void main() {
     vec2 uv = isf_FragNormCoord;
-    float hz = min(rate, 3.0);
-    float pa = fract(TIME * hz * 0.6);
-    float pb = fract(TIME * hz * 0.2);
+    // Speed runs both ways, like Duo's: below zero the pattern flows the other way. sp is the signed speed, kept off
+    // zero as the app's clock keeps it (app/core.js), so TIME * sp stays smooth through the middle; hz is its size
+    float sp = rate < 0.0 ? clamp(rate, -3.0, -0.001) : clamp(rate, 0.001, 3.0);
+    float hz = abs(sp);
+    float pa = fract(TIME * sp * 0.6);
+    float pb = fract(TIME * sp * 0.2);
     // stripes swept past the farthest pixel for each radian of turn (A, and B through the bend when B is lines too),
     // and the drift's fastest turn at full size, 0.04 * 2 pi * 2 pi * 0.03 * hz = 0.0474 * hz radians a second
     float perRad = 1.02 * (bands + (form == 0 ? 0.6 * 3.14159265 * (bands * 0.66 + 1.0) : 0.0));
     float natural = perRad * 0.0474 * hz;
     float driftSize = 0.04 * min(1.0, 0.5 * max(0.0, 3.0 - 0.98 * hz) / max(natural, 0.0001));
-    float drift = sin(fract(TIME * hz * 0.03) * 6.2831853) * driftSize;
+    float drift = sin(fract(TIME * sp * 0.03) * 6.2831853) * driftSize;
 
     vec2 p = (uv - 0.5) * vec2(RENDERSIZE.x / RENDERSIZE.y, 1.0);
     float r = length(p);
