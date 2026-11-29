@@ -21,9 +21,12 @@
     <span class="spacer"></span>
     <span class="num-small" id="fps">-- fps</span>
     <button type="button" id="panel" hidden>Panel</button>
+    <!-- Full screen, the picture only (Perform): just left of Menu and outlined like it (D82, option 6) -->
+    <button type="button" class="sq" id="perform" aria-label="Full screen: picture only" title="Full screen: picture only">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true" focusable="false"><rect x="2.75" y="5.75" width="18.5" height="12.5" rx="1.5" stroke-width="1.5"/><rect x="5.5" y="8.5" width="13" height="7" rx=".5" fill="currentColor" stroke="none"/></svg>
+    </button>
     <button type="button" id="helpOpen" aria-expanded="false" aria-controls="menuPanel" aria-pressed="false">Menu</button>
     <button type="button" id="install" hidden>Install</button>
-    <button type="button" id="full">Full screen</button>
   </header>
 
   <main>
@@ -59,8 +62,6 @@
   </main>
 
   <footer class="transport">
-    <button type="button" class="tbtn" id="perform"><span>Perform</span><small>Picture only</small></button>
-    <div class="sep"></div>
     <div class="mid">
       <button type="button" class="tbtn" id="freeze" aria-pressed="false"><span>Freeze</span><small>Hold frame</small></button>
       <button type="button" class="tbtn" id="fade" aria-pressed="false"><span>Fade</span><small>2 s</small></button>
@@ -86,7 +87,7 @@
       <li>A fader's number runs from 0 to 100 along its travel, or from -100 to 100 with 0 in the middle when the middle is its rest point. A pad shows each direction the same way. Time shows seconds and Frames shows frames.</li>
       <li>Presets P1 to P8: tap to recall, hold to save. Menu, Presets saves, names and clears them.</li>
       <li>Blackout: hold to go black, tap to come back.</li>
-      <li>Perform shows the picture alone. Tap the picture, then Show controls, to come back.</li>
+      <li>Full screen, the screen button just left of Menu in the top bar, shows the picture alone. In a browser that can, such as Chrome or Edge on a computer, it also fills the whole screen. Tap the picture, then Show controls, to come back.</li>
       <li>Menu holds Presets, Output, MIDI, Random, Backups and updates, Put it on your home screen (on the web), How to play and About, each on its own page. Back goes to the list. The picture keeps playing while Menu is open.</li>
       <li>Random only changes the groups lit in Menu, Random.</li>
       <li>MIDI learn: open Menu, MIDI, tap MIDI learn, tap a control, then move a knob. Tap Done at the top to finish. It needs a browser with Web MIDI, such as Chrome or Edge on a computer, or Chrome on Android. Safari does not have it.</li>

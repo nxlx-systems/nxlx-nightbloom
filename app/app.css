@@ -21,13 +21,19 @@ button{font:inherit;color:inherit;cursor:pointer}
 
 #app{height:100%;display:grid;grid-template-rows:52px minmax(0,1fr) auto}
 
-/* Place bar: the one flood. It holds only Menu (and Full screen on a computer, D64) */
-.place{display:flex;align-items:center;gap:var(--s3);background:var(--area);color:var(--on-colour);padding:0 var(--s4);min-width:0}
+/* Place bar: the one flood. It holds Full screen and Menu (D82). --bar is the buttons' height: 44 px, 40 on the
+   upright phone and the Fire, 36 on short sideways screens */
+.place{--bar:var(--hit);display:flex;align-items:center;gap:var(--s3);background:var(--area);color:var(--on-colour);padding:0 var(--s4);min-width:0}
 .place h1{margin:0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:900 20px/24px var(--font-sans);letter-spacing:.06em;text-transform:uppercase}
 .place .spacer{flex:1}
-.place button{min-height:var(--hit);padding:0 var(--s3);background:transparent;color:var(--on-colour);
+.place button{min-height:var(--bar);padding:0 var(--s3);background:transparent;color:var(--on-colour);
   border:var(--stroke-hair) solid var(--on-colour);border-radius:var(--radius);font:600 14px/18px var(--font-sans)}
 #helpOpen[aria-pressed="true"]{background:var(--on-colour);color:var(--area)}
+/* Full screen, the picture only (Perform, D82, option 6): square, at Menu's height, with Menu's fine outline, just
+   left of it. Room is kept for one more square to its left (Record, 1.2.10): the bar's even gap takes it as it is */
+.place .sq{flex:none;width:var(--bar);height:var(--bar);min-height:0;padding:0;display:flex;align-items:center;justify-content:center}
+.place .sq svg{display:block}
+.place .sq:active{background:var(--on-colour);color:var(--area)}
 /* MIDI learn: while it runs, its hint and Done take the title's place, so nothing below moves */
 .learnbar{display:flex;align-items:center;gap:var(--s2);min-width:0;font:600 14px/18px var(--font-sans)}
 .learnbar b{font-weight:900;text-transform:uppercase;letter-spacing:.04em;white-space:nowrap}
@@ -221,7 +227,7 @@ main{display:grid;grid-template-columns:minmax(0,46fr) minmax(0,54fr);gap:var(--
 :focus-visible{outline:var(--stroke-mark) solid var(--area);outline-offset:2px}
 
 /* Learn: mappable controls get a dashed attention outline, the chosen one a solid one */
-body.learning .track,body.learning .pad,body.learning .mem,body.learning .seg:not(.local) button,body.learning .tbtn{outline:var(--stroke-hair) dashed var(--attention);outline-offset:1px}
+body.learning .track,body.learning .pad,body.learning .mem,body.learning .seg:not(.local) button,body.learning .tbtn,body.learning #perform{outline:var(--stroke-hair) dashed var(--attention);outline-offset:1px}
 body.learning .target{outline:var(--stroke-mark) solid var(--attention)!important}
 
 /* Perform: the picture alone */
@@ -258,7 +264,7 @@ html.out #back,html.out #msg,html.out .chips{display:none!important}
 /* short windows (phones on their side, a laptop at 200%): a slimmer place bar, tabs and pinned rows */
 @media (max-height:520px){
   #app{grid-template-rows:44px minmax(0,1fr) auto}
-  .place button{min-height:36px}
+  .place{--bar:36px}
   .place h1{font-size:17px;line-height:20px}
   .tbtn{min-height:var(--hit)} .tbtn small{display:none}
   .frame{width:min(100%,calc((100vh - 230px) * 16 / 9));width:min(100%,calc((100svh - 230px) * 16 / 9))}
@@ -276,11 +282,11 @@ html.out #back,html.out #msg,html.out .chips{display:none!important}
   /* long choices shrink instead of being cut off */
   .seg button{min-width:0;font-size:13px;white-space:normal;line-height:16px;padding:var(--s1)}
 }
-/* Upright phone: one column, and the transport on two rows. Only with height to spare: a short, narrow window
+/* Upright phone: one column, and the transport on one row. Only with height to spare: a short, narrow window
    (a small phone on its side, or a laptop at 200% zoom) keeps two columns, or the panels have no room at all */
 @media (max-width:700px) and (min-height:521px){
   main{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:20px var(--s3)}
-  #fps,#full{display:none}
+  #fps{display:none}
   .mem small{display:none}
   .mem{align-items:center;justify-content:center;padding:2px}
   .mems{max-height:44px;min-height:var(--hit);gap:6px}
@@ -297,15 +303,20 @@ html.out #back,html.out #msg,html.out .chips{display:none!important}
   .fader{flex:1 1 30%;max-width:none;height:130px}
   /* long choices wrap onto two lines instead of being cut */
   .seg button{white-space:normal;line-height:16px;padding:var(--s1)}
-  .transport{flex-wrap:wrap}
+  /* one row since Perform moved onto the picture (D82): Freeze, Fade, Clear and Random, then Blackout */
   .sep{display:none}
-  .transport .mid{order:3;flex:1 1 100%;gap:var(--s1)}
-  .transport>.tbtn{flex:1}
+  .transport .mid{flex:4 1 0;min-width:0;gap:var(--s1)}
+  .transport>.tbtn{flex:1 1 0}
   .tbtn{min-width:0;min-height:var(--hit);padding:0 var(--s1)}
   .mid .tbtn{flex:1 1 0}
   .tbtn small{display:none}
   .trio{grid-template-columns:minmax(0,1fr)}
   .menupage .faders{flex:none;height:auto}
+}
+/* narrower than 380 px, five names do not fit on one row: Blackout on its own row, the other four below it, as before */
+@media (max-width:379px) and (min-height:521px){
+  .transport{flex-wrap:wrap}
+  .transport .mid{order:3;flex:1 1 100%}
 }
 /* short and narrow: the transport buttons share one row */
 @media (max-width:700px) and (max-height:520px){ #fps{display:none} .tbtn{min-width:0;padding:0 var(--s1)} .transport .mid .tbtn,.transport>.tbtn{flex:1 1 0} .transport{padding:var(--s1) var(--s2)} main{gap:var(--s2);padding:var(--s2)} .sep{display:none} .mem{padding:var(--s1)} }
@@ -313,7 +324,7 @@ html.out #back,html.out #msg,html.out .chips{display:none!important}
    faders get every pixel the rows around them can give up. Touch targets stay 40 px or more (D64) */
 @media (min-width:701px) and (min-height:521px) and (max-height:700px){
   #app{grid-template-rows:44px minmax(0,1fr) auto}
-  .place button{min-height:40px}
+  .place{--bar:40px}
   main{padding:var(--s2) var(--s4);gap:var(--s3)}
   .col{gap:var(--s2)}
   .presets{max-height:70px;gap:2px}
@@ -385,7 +396,7 @@ body.firstlook .frame::after{content:"";position:absolute;inset:0;z-index:2;back
    pads, 13 px small text */
 @media (max-width:700px) and (min-height:521px) and (pointer:coarse){
   .place h1{font-size:17px}
-  .place button{min-height:40px}
+  .place{--bar:40px}
   .seg:has(>button:nth-child(4)) button{font-size:13px;letter-spacing:-.03em}
   .fader{flex:0 1 calc((100% - 16px) / 3);height:170px}
   .camrow .fader{flex:0 1 calc((100% - var(--s2)) / 2)}

@@ -1146,6 +1146,7 @@
   // ---- perform, full screen, wake lock -----------------------------------------------------------------------
   let wake = null, backTimer = 0;
   async function setPerform(on) {
+    if (on) goFullscreen();   // first, while the tap still counts as the person's own: a browser only allows it then
     S.perform = on; document.body.classList.toggle('perform', on);
     if (on) document.body.classList.remove('firstlook');
     $('back').hidden = true;
@@ -1159,7 +1160,6 @@
   document.addEventListener('visibilitychange', async () => { if (S.perform && !document.hidden && navigator.wakeLock) try { wake = await navigator.wakeLock.request('screen'); } catch (e) {} });
 
   const rootEl = document.documentElement;
-  const goFull = rootEl.requestFullscreen || rootEl.webkitRequestFullscreen;
   const isFull = () => document.fullscreenElement || document.webkitFullscreenElement;
   // the NXLX Panel launcher, when the Android app finds it on this device: back to the node's panel, Mothlight keeps running
   if (SHELL && window.nxPanel && nxPanel.here()) {
@@ -1167,13 +1167,16 @@
     $('panel').onclick = () => nxPanel.open();
     window.mothlightPanelFailed = () => say('The NXLX Panel did not open. Open it from its icon.');
   }
-  const showFull = () => { $('full').hidden = SHELL || !goFull || !!isFull() || matchMedia('(display-mode: fullscreen)').matches; };
-  $('full').onclick = async () => {
-    try { const p = goFull.call(rootEl); if (p && p.then) await p; } catch (e) {}
+  // The full screen button in the pink bar (D82) is Perform, and where the old Full screen word button showed (a
+  // browser with full screen, not the apps, not an upright phone) the same tap also asks the browser for full screen.
+  // It stays full screen after Show controls, as the old button did, so the Fire's browser keeps its bars hidden.
+  const UPRIGHT_PHONE = '(max-width:700px) and (min-height:521px)';
+  async function goFullscreen() {
+    const goFull = rootEl.requestFullscreen || rootEl.webkitRequestFullscreen;
+    if (SHELL || !goFull || isFull() || matchMedia('(display-mode: fullscreen)').matches || matchMedia(UPRIGHT_PHONE).matches) return;
+    try { const p = goFull.call(rootEl); if (p && p.then) await p; } catch (e) { return; }
     try { if (screen.orientation && screen.orientation.lock) await screen.orientation.lock('landscape'); } catch (e) {}
-  };
-  document.addEventListener('fullscreenchange', showFull); document.addEventListener('webkitfullscreenchange', showFull);
-  showFull();
+  }
 
   // ---- MIDI with Learn and pick-up ---------------------------------------------------------------------------
   const midiHeld = {};
