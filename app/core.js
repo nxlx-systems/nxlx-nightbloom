@@ -81,7 +81,7 @@
     function freeTarget(t) { gl.deleteTexture(t.tex); gl.deleteFramebuffer(t.fbo); }
     function clearTarget(t) { gl.bindFramebuffer(gl.FRAMEBUFFER, t.fbo); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); }
 
-    let w = 0, h = 0, scale = opts.scale || 1, frame = 0, fixed = null;
+    let w = 0, h = 0, scale = opts.scale || 1, frame = 0, fixed = null, held = null;   // held: the size kept while Record runs (D85)
     const histBytes = opts.histBytes || 44 * 1024 * 1024;
     const ringBytes = opts.ringBytes || 48 * 1024 * 1024;   // the Frames ring: at most 60 frames back, fewer on a big drawing
     const canKeep = typeof gl.blitFramebuffer === 'function';   // the Smear history needs WebGL 2; the Frames ring does not
@@ -322,11 +322,13 @@
     const MAX_SIDE = 1920;   // a large screen still draws at a size the device can keep up with
     function resize(force) {
       // the drawing is always 16:9, sized by the device's screen and the chosen detail. The window and the panel have
-      // no say, so resizing leaves the picture and the trails alone and the page only shows it. A fixed size wins
+      // no say, so resizing leaves the picture and the trails alone and the page only shows it. A fixed size wins, and
+      // a held size (a recording) wins over everything: no Detail, zoom, window or screen change moves it mid-take
+      const lock = held || fixed;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const side = Math.min(MAX_SIDE, Math.max(screen.width, screen.height) * dpr);
-      const dw = fixed ? fixed[0] : Math.max(16, Math.round(side * scale / 2) * 2);
-      const dh = fixed ? fixed[1] : Math.max(16, Math.round(dw * 9 / 32) * 2);
+      const dw = lock ? lock[0] : Math.max(16, Math.round(side * scale / 2) * 2);
+      const dh = lock ? lock[1] : Math.max(16, Math.round(dw * 9 / 32) * 2);
       if (dw === w && dh === h && !force) return;
       w = dw; h = dh; canvas.width = w; canvas.height = h;
       allocChain();
@@ -347,8 +349,11 @@
       // unless keep is true: then their pictures and trails carry on and the caller clears any new stage itself
       setChain(stages, keep) { chain = stages; if (w && !keep) allocChain(); resize(); },
       get chain() { return chain; },
-      setScale(s) { scale = s; resize(!fixed); },
-      setFixedSize(size) { fixed = size; resize(true); },
+      setScale(s) { scale = s; resize(!(held || fixed)); },
+      setFixedSize(size) { fixed = size; resize(!held); },
+      // keep the drawing at its present size until let go; letting go moves it only if the size really differs
+      holdSize(on) { held = on && w ? [w, h] : null; resize(false); },
+      get held() { return !!held; },
       get scale() { return scale; },
       get size() { return [w, h]; },
       set level(v) { level = v; },

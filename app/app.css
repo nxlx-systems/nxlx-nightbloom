@@ -30,16 +30,29 @@ button{font:inherit;color:inherit;cursor:pointer}
   border:var(--stroke-hair) solid var(--on-colour);border-radius:var(--radius);font:600 14px/18px var(--font-sans)}
 #helpOpen[aria-pressed="true"]{background:var(--on-colour);color:var(--area)}
 /* Full screen, the picture only (Perform, D82, option 6): square, at Menu's height, with Menu's fine outline, just
-   left of it. Room is kept for one more square to its left (Record, 1.2.10): the bar's even gap takes it as it is */
+   left of it. Record (D85) is the same square to its left, at the bar's even gap */
 .place .sq{flex:none;width:var(--bar);height:var(--bar);min-height:0;padding:0;display:flex;align-items:center;justify-content:center}
 .place .sq svg{display:block}
 .place .sq:active{background:var(--on-colour);color:var(--area)}
+/* Record (D85, option 5): a dot in a fine ring; while it records, Stop: a square in the ring, filled like an open Menu */
+#record .stop{display:none}
+#record[aria-pressed="true"]{background:var(--on-colour);color:var(--area)}
+#record[aria-pressed="true"] .dot{display:none}
+#record[aria-pressed="true"] .stop{display:inline}
+/* the REC chip takes the title's place while Record runs: a dark chip, the dot, REC and the time in the live colour.
+   It does not blink: a steady mark, nothing flashing next to the picture */
+.recbar{display:flex;align-items:center;gap:var(--s2);flex:none;height:calc(var(--bar) - 8px);padding:0 var(--s3);background:var(--on-colour);
+  color:var(--live);border-radius:var(--radius);white-space:nowrap}
+.recbar i{flex:none;width:10px;height:10px;border-radius:50%;background:var(--live)}
+.recbar b{font:500 12px/16px var(--font-mono);letter-spacing:.08em}
+.recbar span{font:500 18px/22px var(--font-mono);font-variant-numeric:tabular-nums}
 /* MIDI learn: while it runs, its hint and Done take the title's place, so nothing below moves */
 .learnbar{display:flex;align-items:center;gap:var(--s2);min-width:0;font:600 14px/18px var(--font-sans)}
 .learnbar b{font-weight:900;text-transform:uppercase;letter-spacing:.04em;white-space:nowrap}
 .learnbar span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .place .learnbar button{background:var(--on-colour);color:var(--area)}
-@media (max-width:400px){ .place{gap:var(--s2);padding:0 var(--s2)} .place h1{font-size:15px;letter-spacing:.02em} .place button{padding:0 var(--s2)} #fps{display:none} }
+@media (max-width:400px){ .place{gap:var(--s2);padding:0 var(--s2)} .place h1{font-size:15px;letter-spacing:.02em} .place button{padding:0 var(--s2)} #fps{display:none}
+  .recbar{padding:0 var(--s2);gap:6px} .recbar span{font-size:15px} }
 
 main{display:grid;grid-template-columns:minmax(0,46fr) minmax(0,54fr);gap:var(--s4);min-height:0;padding:var(--s3) var(--s4)}
 .col{display:flex;flex-direction:column;gap:var(--s3);min-height:0;min-width:0}
@@ -194,6 +207,9 @@ main{display:grid;grid-template-columns:minmax(0,46fr) minmax(0,54fr);gap:var(--
 .plist{display:flex;flex-direction:column}
 .prow{display:grid;grid-template-columns:30px minmax(0,1fr) auto;align-items:center;gap:var(--s2);min-height:48px;border-bottom:var(--stroke-hair) solid var(--line)}
 .prow.wide{grid-template-columns:minmax(0,1fr) auto auto}
+.prow.recrow{display:flex;flex-wrap:wrap;padding-block:var(--s1)}
+.recwords{display:flex;flex-direction:column;flex:1 1 180px;min-width:0}
+.prow.recrow .nm{white-space:normal;overflow-wrap:anywhere}
 .prow:last-child{border-bottom:0}
 .prow>b{font:600 14px/18px var(--font-sans)}
 .prow .nm{font-size:14px;line-height:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -227,7 +243,7 @@ main{display:grid;grid-template-columns:minmax(0,46fr) minmax(0,54fr);gap:var(--
 :focus-visible{outline:var(--stroke-mark) solid var(--area);outline-offset:2px}
 
 /* Learn: mappable controls get a dashed attention outline, the chosen one a solid one */
-body.learning .track,body.learning .pad,body.learning .mem,body.learning .seg:not(.local) button,body.learning .tbtn,body.learning #perform{outline:var(--stroke-hair) dashed var(--attention);outline-offset:1px}
+body.learning .track,body.learning .pad,body.learning .mem,body.learning .seg:not(.local) button,body.learning .tbtn,body.learning #perform,body.learning #record{outline:var(--stroke-hair) dashed var(--attention);outline-offset:1px}
 body.learning .target{outline:var(--stroke-mark) solid var(--attention)!important}
 
 /* Perform: the picture alone */
@@ -238,6 +254,12 @@ html.out body{background:#000}
 html.out #app{visibility:hidden}
 html.out #out{position:fixed;inset:0;visibility:visible;z-index:1}
 html.out #back,html.out #msg,html.out .chips{display:none!important}
+/* the REC mark over the picture alone, while a take runs or saves (D85), in the bar chip's style; never on the
+   output page. Bottom right, where Show controls appears, and lifted above it while that shows */
+#recMark{display:none;position:fixed;right:var(--s4);bottom:var(--s4);z-index:2;height:36px;pointer-events:none}
+body.perform.recording #recMark{display:flex}
+body.perform.recording #back:not([hidden])~#recMark{bottom:calc(var(--s4) + var(--hit-live) + var(--s2))}
+html.out #recMark{display:none!important}
 #back{position:fixed;right:var(--s4);bottom:var(--s4);z-index:2;min-height:var(--hit-live);padding:0 var(--s4);background:var(--raised);color:var(--text);
   border:var(--stroke-hair) solid var(--line);border-radius:var(--radius);font:600 14px/18px var(--font-sans)}
 
@@ -246,6 +268,12 @@ html.out #back,html.out #msg,html.out .chips{display:none!important}
   color:var(--text);border-radius:var(--radius);padding:var(--s2) var(--s3);font:500 14px/20px var(--font-sans)}
 #msg[hidden]{display:none}
 #msg.note{border-color:var(--edge)}
+/* a note with a title and lines under it: Saved, then the file name (Record, D85) */
+#msg.lines{width:min(520px,calc(100vw - 32px));max-width:none;align-items:center}
+#msg.lines #msgText{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}
+#msg.lines #msgText b{font:600 16px/22px var(--font-sans)}
+#msg.lines #msgText .file{font:500 13px/18px var(--font-mono);color:var(--text-2);overflow-wrap:anywhere;-webkit-user-select:text;user-select:text}
+#msg.lines #msgText .sub{font:500 13px/18px var(--font-sans);color:var(--text-3)}
 #msgClose{flex:none;min-height:var(--hit);padding:0 var(--s3);background:var(--control);color:var(--text);border:var(--stroke-hair) solid var(--line);border-radius:var(--radius);font:600 14px/18px var(--font-sans)}
 
 @media (max-width:900px){ .tbtn{min-width:72px;padding:0 var(--s2)} }

@@ -114,19 +114,36 @@
   // the iOS app's channel between the controls and the output screen (absent on the web and on Android)
   const toShell = SHELL && window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.mothlightScreen;
 
-  // a message: problems stay until closed; good news and tips (note) fade after 8 seconds
-  let msgTimer = 0;
-  function say(text, note) {
+  // a message: problems stay until closed; good news and tips (note) fade after 8 seconds. lines: a title with lines
+  // under it, each [class, text] (Record's "Saved" and the file name)
+  // keep: a note that must not be lost (Record's Saved, camera and limit notes): while a problem is open it waits,
+  // and shows once the problem is closed
+  let msgTimer = 0, msgSeq = 0, msgWaiting = null;
+  function say(text, note, lines, keep) {
     if (OUT) { if (text) console.warn('screen: ' + text); return; }   // nothing is written over the picture on the screen
-    const m = $('msg');
-    if (text && note && !m.hidden && !m.classList.contains('note')) return;   // a problem stays until it is closed
+    const m = $('msg'), t = $('msgText');
+    if (text && note && !m.hidden && !m.classList.contains('note')) {   // a problem stays until it is closed
+      if (keep) msgWaiting = [text, note, lines, keep];
+      return;
+    }
+    if (!text && msgWaiting) { const w = msgWaiting; msgWaiting = null; m.hidden = true; say(...w); return; }   // hidden first, or the note would wait again
     clearTimeout(msgTimer);
-    $('msgText').textContent = text || ''; m.hidden = !text; m.classList.toggle('note', !!note);
-    if (text && note) msgTimer = setTimeout(() => { if ($('msgText').textContent === text) say(''); }, 8000);
+    const seq = ++msgSeq;
+    t.textContent = text || '';
+    if (text && lines) {
+      t.textContent = '';
+      const b = document.createElement('b'); b.textContent = text; t.append(b);
+      for (const [cls, s] of lines) { const e = document.createElement('span'); e.className = cls; e.textContent = s; t.append(e); }
+    }
+    m.hidden = !text; m.classList.toggle('note', !!note); m.classList.toggle('lines', !!(text && lines));
+    if (text && note) fadeNote(seq);
   }
+  // a note fades after 8 s in view: one that came up behind another app is still there on the way back
+  function fadeNote(seq) { clearTimeout(msgTimer); msgTimer = setTimeout(() => { if (seq === msgSeq && !document.hidden) say(''); }, 8000); }
+  document.addEventListener('visibilitychange', () => { const m = $('msg'); if (!document.hidden && !m.hidden && m.classList.contains('note')) fadeNote(msgSeq); });
   $('msgClose').onclick = () => say('');
   // anything that slips through is shown, not lost
-  window.addEventListener('error', e => say('Something went wrong: ' + e.message));
+  window.addEventListener('error', e => { if (!e.error && /^Script error\.?$/.test(e.message || '')) return; say('Something went wrong: ' + e.message); });
   window.addEventListener('unhandledrejection', e => say('Something went wrong: ' + (e.reason && e.reason.message || e.reason)));
 
   // ---- engine and chain --------------------------------------------------------------------------------------
@@ -766,7 +783,7 @@
   }
 
   // ---- Menu: home base. It opens over the controls area, so the picture, the presets and the bottom bar stay -------
-  const MENU = { presets: 'Presets', output: 'Output', midi: 'MIDI', random: 'Random',
+  const MENU = { presets: 'Presets', output: 'Output', midi: 'MIDI', random: 'Random', recordings: 'Recordings',
     backups: 'Backups and updates', install: 'Put it on your home screen', play: 'How to play', about: 'About' };
   // the text pages (D76): their content lives in index.html, kept in #docs while closed, so its ids stay wired
   const DOCS = { backups: 'docBackups', install: 'docInstall', play: 'docPlay', about: 'docAbout' };
@@ -812,6 +829,7 @@
     else if (menuAt === 'output') menuOutput(body);
     else if (menuAt === 'midi') menuMidi(body);
     else if (menuAt === 'random') menuRandom(body);
+    else if (menuAt === 'recordings') menuRecordings(body, had);
     else if (DOCS[menuAt]) body.append($(DOCS[menuAt]));
     body.scrollTop = top;   // setMenu has already put a newly opened page at its top
     if (had) {
@@ -830,6 +848,7 @@
     item('Output', 'Mode, detail' + (window.nxOut ? ', video out' : '') + (window.nxNdi ? ', NDI® out' : ''), () => setMenu('output'));
     item('MIDI', 'Learn, see and clear the map', () => setMenu('midi'));
     item('Random', 'What Random may change', () => setMenu('random'));
+    if (shelf.use) item('Recordings', 'Save, share or delete what you recorded', () => setMenu('recordings'));
     item('Backups and updates', ready ? 'Version ' + ready.version + ' is ready' : 'Back up, restore, check for updates', () => setMenu('backups'));
     if (!SHELL) item('Put it on your home screen', 'Install it, then it opens with no internet', () => setMenu('install'));
     item('How to play', 'Light safety, the controls and the keys', () => setMenu('play'));
@@ -866,11 +885,13 @@
     const p = OUTPUT_PAGES[0], box = el('div', 'choices');
     const mode = makeChoice('colour.mode'); if (mode) box.append(mode);   // none while the synth has not built
     const detail = makeLocalChoice('Detail', DETAIL, () => S.detail, v => { S.detail = v; slow = 0; engine.setScale(v); buildPage(); save(); });
-    detail.classList.toggle('idle', videoOut.on);   // Video out holds its own size, and the setting comes back after
+    // Video out holds its own size, and the setting comes back after; a recording keeps one size for the whole take
+    detail.classList.toggle('idle', videoOut.on || rec.on);
     box.append(detail);
     // Invert, Video out and NDI out side by side, so the page fits a small window with no scrolling (D64)
     const small = [makeChoice('colour.invert')].filter(Boolean);
-    if (window.nxOut) small.push(makeLocalChoice('Video out', [['Off', false], ['On', true]], () => videoOut.on, setVideoOut));
+    if (window.nxOut) { const vo = makeLocalChoice('Video out', [['Off', false], ['On', true]], () => videoOut.on, setVideoOut);
+      vo.classList.toggle('idle', rec.on); small.push(vo); }   // Video out sets the drawing size, so it waits for the take to end
     if (window.nxNdi) small.push(makeLocalChoice('NDI® out', [['Off', false], ['On', true]], () => ndiOut.on, setNdiOut));
     if (small.length > 1) { const trio = el('div', 'trio'); small.forEach(c => { c.classList.add('stack'); trio.append(c); }); box.append(trio); }
     else if (small.length) box.append(small[0]);
@@ -917,7 +938,7 @@
     } else body.append(el('p', 'say', 'Nothing is mapped yet.'));
   }
   // what a mapped knob moves, in the words on screen
-  const ACT_NAMES = { freeze: 'Freeze', fade: 'Fade', clear: 'Clear', random: 'Random', perform: 'Perform', black: 'Blackout' };
+  const ACT_NAMES = { freeze: 'Freeze', fade: 'Fade', clear: 'Clear', random: 'Random', perform: 'Perform', record: 'Record', black: 'Blackout' };
   const WARP_IDS = ['drift.mirror', 'drift.turn', 'drift.zoom', 'drift.shiftx', 'drift.shifty'];
   function controlName(id) {
     if (id.startsWith('mem:')) return 'Preset P' + (+id.slice(4) + 1);
@@ -989,6 +1010,8 @@
   action('clear', () => { if (!S.driftOn) return; clearTrails(); relayClear(); });
   action('random', randomise);
   action('perform', () => setPerform(!S.perform));
+  // Record starts only from its own button, or a MIDI button someone mapped to it on purpose: never from a preset or Random
+  action('record', () => { if (rec.on) recStop(); else recStart(); });
   // Blackout: hold to black, tap to come back
   (function () {
     const b = $('black'), bar = b.querySelector('.hold'); let timer = 0, t0 = 0;
@@ -1178,6 +1201,364 @@
     try { if (screen.orientation && screen.orientation.lock) await screen.orientation.lock('landscape'); } catch (e) {}
   }
 
+  // ---- Record (D85): the clean picture to a video file ---------------------------------------------------------
+  // The drawing canvas only (no controls, no messages, no REC chip), 30 frames a second, no sound, at the drawing
+  // size. MP4 (H.264) where the browser can make it, else WebM. Nothing is uploaded: on the web the file is saved the
+  // way a backup is (the share sheet where there is one, else a download); the Windows app writes it straight into
+  // Videos\Nightbloom, a second at a time, through nxVideo (windows/shim.js), so a long take never sits in memory.
+  // Where Record shows, the one switch: the web and the Windows app now; the Android and iOS apps in later releases
+  // (Android with a chunk bridge and the Save screen, iOS natively), so they hide it for now.
+  const UA = navigator.userAgent, UA_APP = UA.split('NXLXMothlight/')[1] || '';
+  const SHELL_KIND = !SHELL ? 'web' : /\bWindows\b/.test(UA_APP) ? 'windows' : /Android/.test(UA) ? 'android' : 'ios';
+  const RECORD_IN = { web: true, windows: true, android: false, ios: false };
+  // H.264 in MP4 first, then WebM; a bare video/mp4 last (an older Safari, whose MP4 is always H.264)
+  const REC_TYPES = ['video/mp4;codecs=avc1.640028', 'video/mp4;codecs=avc1.4d0028', 'video/mp4;codecs=avc1.42E01E', 'video/mp4;codecs=avc1',
+    'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm', 'video/mp4'];
+  const recType = () => { try { return window.MediaRecorder && MediaRecorder.isTypeSupported ? REC_TYPES.find(t => MediaRecorder.isTypeSupported(t)) || '' : ''; } catch (e) { return ''; } };
+  // a phone or tablet: a touch screen and no mouse or trackpad. The Windows app is always a computer
+  const handheld = SHELL_KIND === 'web' && matchMedia('(pointer:coarse)').matches && !matchMedia('(any-pointer:fine)').matches;
+  // a weak device (the Fire class: 1 or 2 GB, or the Fire's own browser) records with Detail held at Half: 512 x 288
+  // on the Fire 7, and no extra drawing, where a scaled copy of the picture would cost a second draw every frame
+  const weak = (navigator.deviceMemory && navigator.deviceMemory <= 2) || /\bSilk\/|; KF[A-Z]{3,6}\b/.test(UA);
+  // the most a take on the web may hold in memory before it stops and saves by itself (the Windows app writes as it
+  // goes, so it keeps the time limit only)
+  const MB = 1048576;
+  const rec = {
+    can: RECORD_IN[SHELL_KIND] && !OUT && !!canvas.captureStream && !!recType(),
+    on: false, saving: false, take: null, timer: 0, seq: 0, type: '',
+    weak, limitMs: (handheld ? 10 : 30) * 60000, warnMs: 60000, watchMs: 30000,   // then it stops and saves by itself, a minute's warning first
+    capBytes: (handheld ? 500 : 1536) * MB,
+    sink: null,   // a test hook: given (blob, name) instead of saving, so a test sees the file with no real download
+    // the settings as they stand, for the tests: the limits, the cap, and how this device was read
+    settings() { return { limitMs: this.limitMs, warnMs: this.warnMs, capBytes: this.capBytes, handheld, weak: this.weak, kind: SHELL_KIND, disk: !!window.nxVideo }; }
+  };
+  $('record').hidden = !rec.can;
+  const mmss = ms => { const s = Math.floor(ms / 1000); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
+  // the title gives its place to MIDI learn's bar or the REC chip
+  function showTitle() { document.querySelector('.place h1').hidden = learning || rec.on || rec.saving; $('recBar').hidden = !(rec.on || rec.saving); }
+  function recShow() {
+    const b = $('record'), t = rec.take;
+    b.setAttribute('aria-pressed', String(rec.on));
+    b.disabled = rec.saving;   // until the last take is saved, so two takes never meet
+    b.setAttribute('aria-label', rec.on ? 'Stop recording' : rec.saving ? 'Saving the recording' : 'Record');
+    b.title = rec.on ? 'Stop recording and save the file' : rec.saving ? 'Saving the recording' : 'Record the picture to a video file';
+    const time = rec.saving ? 'SAVING' : mmss(rec.on && t ? performance.now() - t.t0 : 0);
+    $('recTime').textContent = time; $('recMarkTime').textContent = time;
+    document.body.classList.toggle('recording', rec.on || rec.saving);   // the REC mark over the picture alone
+    showTitle();
+    if (menuAt === 'output') buildPage();   // Detail and Video out rest while it records
+  }
+  // the size goes back after a take: the hold lets go, and Detail returns to the setting (a preset recalled during
+  // the take may have changed it); the automatic Detail drop starts counting afresh
+  function release(t) {
+    if (t.released) return;
+    t.released = true;
+    if (t.wake) { t.wake.release().catch(() => {}); t.wake = null; }
+    engine.holdSize(false);
+    if (engine.scale !== S.detail) engine.setScale(S.detail);
+    slow = 0;
+  }
+  // ---- Recordings (D87): on the web every piece of a take is written into this browser's own storage as it comes, so
+  // a take is kept with no question asked, and what was written outlives a closed page. Menu, Recordings lists them.
+  // Where the storage is missing, full or too slow, the take (still held in memory) is saved the older way.
+  const shelf = {
+    use: rec.can && SHELL_KIND === 'web' && !!window.indexedDB, waitMs: 10000, liveMs: 10000, db: null,
+    open() {
+      if (!this.db) this.db = new Promise((ok, no) => {
+        const q = indexedDB.open('nightbloom-recordings', 1);
+        q.onupgradeneeded = () => { q.result.createObjectStore('takes', { keyPath: 'id' }); q.result.createObjectStore('pieces'); };
+        q.onsuccess = () => { q.result.onversionchange = () => { q.result.close(); this.db = null; }; q.result.onclose = () => { this.db = null; }; ok(q.result); };
+        q.onerror = () => no(q.error); q.onblocked = () => no(new Error('blocked'));
+      }).catch(e => { this.db = null; throw e; });
+      return this.db;
+    },
+    // one transaction: resolved only when it is committed. A connection the browser has dropped (Safari does, behind
+    // another app) is opened afresh, once; an aborted transaction stored nothing, so running it again is safe
+    async run(mode, work) {
+      for (let again = false; ; again = true) {
+        const db = await this.open();
+        try {
+          return await new Promise((ok, no) => {
+            const x = db.transaction(['takes', 'pieces'], mode), out = {};
+            x.oncomplete = () => ok(out.value); x.onabort = () => no(out.error || x.error || new Error('not stored')); x.onerror = () => {};
+            work(x.objectStore('takes'), x.objectStore('pieces'), out, x);
+          });
+        } catch (e) {
+          if (again || !/^(InvalidState|Unknown)Error$/.test(e && e.name)) throw e;
+          if (this.db && await this.db.catch(() => null) === db) this.db = null;
+          try { db.close(); } catch (e2) {}
+        }
+      }
+    },
+    // the row and its piece change together. A row deleted meanwhile (another window) stops the take's writing
+    change(id, fn) {
+      return this.run('readwrite', (takes, pieces, out, x) => { takes.get(id).onsuccess = e => {
+        const row = e.target.result;
+        if (!row) { out.error = new Error('deleted'); x.abort(); return; }
+        fn(row, pieces); row.seen = Date.now(); takes.put(row);
+      }; });
+    },
+    begin(t) {
+      t.key = t.name + '-' + Math.random().toString(36).slice(2, 8); t.kept = 0; t.n = 0;
+      t.shelf = this.run('readwrite', takes => takes.put({ id: t.key, name: t.name, type: t.type, at: Date.now(), seen: Date.now(), n: 0, bytes: 0, done: false }));
+      t.shelf.catch(e => { t.shelfBad = e; });
+    },
+    piece(t, blob) {
+      // its place and the length so far are fixed here, so a write that runs twice cannot store a piece twice
+      t.shelf = t.shelf.then(() => blob.arrayBuffer()).then(buf => { const i = t.n, sum = t.kept + buf.byteLength;
+        return this.change(t.key, (row, pieces) => { pieces.put(buf, [t.key, i]); row.n = i + 1; row.bytes = sum; }).then(() => { t.n = i + 1; t.kept = sum; }); });
+      t.shelf.catch(e => { t.shelfBad = e; });
+    },
+    // 'kept': the whole take is stored. 'failed': it is not. 'slow': no answer yet (t.all still tells, later). The wait
+    // counts only while the page is in view: a page behind another app gets no answers
+    end(t, size) {
+      t.all = t.shelf.then(() => { if (t.kept !== size) throw new Error('not whole'); return this.change(t.key, row => { row.done = true; row.late = !!t.late; row.away = !!t.away; }); });
+      return new Promise(r => {
+        const step = Math.min(1000, this.waitMs / 4); let left = this.waitMs;
+        const clock = setInterval(() => { if (document.hidden || (left -= step) > 0) return; clearInterval(clock); r('slow'); }, step);
+        t.all.then(() => { clearInterval(clock); r('kept'); }, e => { t.shelfBad = e; clearInterval(clock); r('failed'); });
+      });
+    },
+    // what a failed write left behind: nothing at all goes away, a part says that it is one
+    leave(t) {
+      return this.run('readwrite', (takes, pieces) => { takes.get(t.key).onsuccess = e => { const row = e.target.result; if (!row) return; if (!row.n) takes.delete(t.key); else { row.part = true; takes.put(row); } }; }).catch(() => {});
+    },
+    list() { return this.run('readonly', (takes, pieces, out) => { takes.getAll().onsuccess = e => { out.value = e.target.result.sort((a, b) => b.at - a.at); }; }); },
+    // one piece at a time, each handed to the browser as a Blob, so a long take is not all in the page at once. Only the
+    // latest file is kept ready (for Share's second tap)
+    ready: null,
+    async file(row) {
+      if (this.ready && this.ready.id === row.id) return this.ready.file;
+      this.ready = null;
+      const parts = [];
+      for (let i = 0; i < row.n; i++) {
+        const buf = await this.run('readonly', (takes, pieces, out) => { pieces.get([row.id, i]).onsuccess = e => { out.value = e.target.result; }; });
+        if (!buf) throw new Error('a piece of it is missing');
+        parts.push(new Blob([buf]));
+      }
+      const file = new File(parts, row.name, { type: row.type });
+      this.ready = { id: row.id, file };
+      return file;
+    },
+    drop(id) { return this.run('readwrite', (takes, pieces) => { takes.delete(id); pieces.delete(IDBKeyRange.bound([id, 0], [id, Infinity])); }); }
+  };
+  rec.shelf = shelf;   // for the tests
+  const sizeText = n => n >= 1e6 ? (n / 1e6).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1000)) + ' KB';
+  function download(file) {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  }
+  // the page in Menu. A row is named by its file; the list is read afresh each time the page opens or a take ends
+  let recsSay = '';
+  async function menuRecordings(body, had) {
+    const box = el('div', 'plist'), info = el('p', 'say', 'Reading the list.'); info.id = 'recsInfo'; info.setAttribute('role', 'status');
+    body.append(box, info, el('p', 'say', 'Recordings stay in this browser on this device until you delete them. Clearing the website\'s data deletes them, and a browser may clear them by itself, so save the ones you want to keep.'));
+    let rows;
+    try { rows = await shelf.list(); } catch (e) { info.textContent = 'This browser does not let Nightbloom keep recordings. A take is sent to your downloads instead.'; return; }
+    if (!box.isConnected) return;
+    const said = recsSay; recsSay = '';
+    info.textContent = (said ? said + ' ' : '') + (rows.length ? rows.length + (rows.length === 1 ? ' recording, ' : ' recordings, ') + sizeText(rows.reduce((n, r) => n + r.bytes, 0)) + '.' : 'No recordings yet. Tap Record, then Stop.');
+    for (const row of rows) {
+      const live = !row.done && !row.part && Date.now() - row.seen < shelf.liveMs, e = el('div', 'prow recrow');
+      const name = el('span', 'nm', row.name.replace(/^nightbloom-/, '')); name.title = row.name;
+      const words = el('span', 'recwords'); e.append(words);
+      words.append(name, el('span', 'num-small', sizeText(row.bytes) + (live ? ', recording' : row.done ? row.late ? ', cut short' : '' : row.part ? ', part only: the whole take was handed to your browser' : ', cut short')));
+      const acts = el('span', 'acts');
+      const act = (text, go) => { const b = el('button', 'btn sm', text); b.type = 'button'; b.dataset.key = text.toLowerCase() + ':' + row.id; b.setAttribute('aria-label', text + ' ' + row.name);
+        b.onclick = async () => { if (b.dataset.busy) return; b.dataset.busy = '1'; b.setAttribute('aria-disabled', 'true'); try { await go(); } catch (err) { info.textContent = 'That did not work: ' + (err && err.message || err) + '. The recording is still here.'; } delete b.dataset.busy; b.removeAttribute('aria-disabled'); }; acts.append(b); };
+      const load = () => shelf.file(row);
+      if (!live && row.n) {
+        act('Save', async () => { info.textContent = 'Reading it.'; download(await load()); shelf.ready = null; info.textContent = 'Handed to your browser. It stays in this list until you delete it.'; });
+        let can = false; try { can = !!navigator.canShare && navigator.canShare({ files: [new File([new Uint8Array(1)], row.name, { type: row.type })] }); } catch (err) {}
+        if (can) act('Share', async () => {
+          info.textContent = 'Reading it.';
+          const file = await load();
+          try { await navigator.share({ files: [file] }); shelf.ready = null; info.textContent = 'Shared. It stays in this list until you delete it.'; }
+          // a long take takes a while to read, and the browser then wants a fresh tap: the file is ready for it
+          catch (err) { info.textContent = err.name === 'AbortError' ? 'Not shared. The recording is still here.' : err.name === 'NotAllowedError' ? 'It is ready now. Tap Share once more.' : 'It could not be shared here. Use Save.'; }
+        });
+      }
+      if (!live) act('Delete', async () => { if (!confirm('Delete ' + row.name + '? This cannot be undone.')) return; await shelf.drop(row.id); if (shelf.ready && shelf.ready.id === row.id) shelf.ready = null; recsSay = 'Deleted ' + row.name + '.'; buildMenu(); });
+      e.append(acts); box.append(e);
+    }
+    // the rows come after buildMenu has put the focus on Back: it goes back to the same button if that is still there
+    const back = had && document.activeElement === $('menuBack') && body.querySelector('[data-key="' + CSS.escape(had) + '"]');
+    if (back) back.focus({ preventScroll: true });
+  }
+  function recStart() {
+    if (!rec.can || rec.on || rec.saving) return;
+    const type = recType(), d = new Date(), p2 = v => String(v).padStart(2, '0');
+    // everything about one take lives in its own object, so a late piece of one take can never land in the next
+    const t = { id: ++rec.seq, bytes: 0, chunks: [], queue: Promise.resolve(), failed: '', warned: false, camSaid: false, saved: false };
+    t.done = new Promise(r => { t.finish = () => { if (rec.take === t) { rec.take = null; rec.saving = false; recShow(); } r(); }; });
+    // one size for the whole take: a weak device drops to Half first, then the size is held (Detail, presets, Video
+    // out, the automatic Detail drop, the window and the screen all wait until Stop)
+    if (rec.weak && !videoOut.on && S.detail > 0.5) engine.setScale(0.5);
+    engine.holdSize(true);
+    let stream, mr;
+    try {
+      stream = canvas.captureStream(30);
+      mr = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: engine.size[0] >= 1280 ? 8e6 : 4e6 });
+    } catch (e) {
+      if (stream) stream.getTracks().forEach(x => x.stop());
+      release(t); say('Recording did not start: ' + (e.message || e)); return;
+    }
+    t.type = (mr.mimeType || type).split(';')[0];
+    t.webm = !/mp4/.test(t.type);
+    t.name = 'nightbloom-' + d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()) + '-' + p2(d.getHours()) + p2(d.getMinutes()) + p2(d.getSeconds()) + (t.webm ? '.webm' : '.mp4');
+    t.disk = !!(window.nxVideo && nxVideo.begin) && !rec.sink;
+    t.mr = mr; t.stream = stream;
+    t.keep = shelf.use && !t.disk && !rec.sink;
+    mr.ondataavailable = e => {
+      if (!e.data || !e.data.size) return;
+      t.bytes += e.data.size;
+      if (!t.disk) { if (t.saved) return; t.chunks.push(e.data); if (t.keep) shelf.piece(t, e.data); return; }
+      if (t.failed) return;
+      // in order, one after another: each piece as base64 text, the only kind the web view's messages carry
+      const piece = e.data;
+      t.queue = t.queue.then(() => piece.arrayBuffer()).then(buf => {
+        const u = new Uint8Array(buf); let s = '';
+        for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000));
+        if (!t.failed) nxVideo.chunk(t.id, btoa(s));
+      });
+    };
+    mr.onstop = () => recSave(t);
+    mr.onerror = e => { say('Recording stopped: ' + ((e && e.error && e.error.message) || 'the browser could not go on') + '. What was recorded is being saved.'); if (rec.take === t) recStop(); };
+    if (t.disk) { videoTakes[t.id] = t; nxVideo.begin(t.id, t.name); }
+    if (t.keep) shelf.begin(t);
+    try { mr.start(1000); }   // a piece a second, so what was handed over can be saved if the end never comes
+    catch (e) {
+      stream.getTracks().forEach(x => x.stop());
+      release(t);
+      if (t.disk) { delete videoTakes[t.id]; nxVideo.end(t.id); }
+      if (t.keep) t.shelf.then(() => shelf.drop(t.key)).catch(() => {});
+      say('Recording did not start: ' + (e.message || e)); return;
+    }
+    if (navigator.wakeLock) navigator.wakeLock.request('screen').then(w => { if (t.released) w.release().catch(() => {}); else t.wake = w; }, () => {});
+    t.t0 = performance.now();
+    rec.take = t; rec.on = true; rec.type = t.type;
+    rec.timer = setInterval(recTick, 250);
+    recShow();
+    recTick();
+  }
+  function recTick() {
+    const t = rec.take;
+    if (!rec.on || !t) return;
+    const ms = performance.now() - t.t0, time = mmss(ms);
+    const bytes = t.bytes;
+    $('recTime').textContent = time; $('recMarkTime').textContent = time;
+    // the camera's picture goes into the file: said once a take, when it starts or when Camera is picked during it
+    if (S.source === 'camera' && !t.camSaid) { t.camSaid = true; say('The camera picture is in the recording.', true, null, true); }
+    // a minute's warning before the time limit, or before a take in memory reaches its cap at the rate so far
+    const full = !t.disk && ms > 2000 && bytes + bytes / ms * rec.warnMs >= rec.capBytes;
+    if (!t.warned && (ms >= rec.limitMs - rec.warnMs || full)) {
+      t.warned = true;
+      say(ms >= rec.limitMs - rec.warnMs ? 'Recording stops by itself in ' + Math.round(Math.min(rec.warnMs, rec.limitMs) / 1000) + ' s, at ' + mmss(rec.limitMs) + ', and the file is saved.'
+        : 'Recording stops by itself in about a minute, when the file reaches the size this device can hold, and it is saved.', true, null, true);
+    }
+    if (ms >= rec.limitMs || (!t.disk && bytes >= rec.capBytes)) recStop();
+  }
+  // Stop: the take is saved, and Record waits (it shows Saving) until that is done. Gives a promise of the save
+  function recStop() {
+    const t = rec.take;
+    if (!rec.on || !t) return t ? t.done : Promise.resolve();
+    rec.on = false; rec.saving = true; clearInterval(rec.timer); rec.timer = 0;
+    t.stopped = true;
+    try { if (t.mr.state !== 'inactive') t.mr.stop(); else recSave(t); } catch (e) { recSave(t); }
+    // a browser may be slow to send the stop event (6 s seen in Safari), or never send it: after a wait, counted only
+    // while the page is in view, what was handed over is saved, so Record never stays on Saving. With nothing in hand
+    // it says so, and a file that still comes later is saved then
+    if (!t.saved && !t.disk) {
+      const step = Math.min(1000, rec.watchMs / 4); let left = rec.watchMs;
+      t.watch = setInterval(() => {
+        if (t.saved) { clearInterval(t.watch); return; }
+        if (document.hidden || (left -= step) > 0) return;
+        clearInterval(t.watch);
+        if (t.bytes) { t.late = true; recSave(t); }
+        else { say('The browser has not handed over the recording. If it still comes, it is saved then.'); t.finish(); }
+      }, step);
+    }
+    t.stream.getTracks().forEach(x => x.stop());
+    release(t);
+    recShow();
+    return t.done;
+  }
+  // a page in the background stops drawing, and a phone may freeze it: a take in memory stops and is saved
+  document.addEventListener('visibilitychange', () => { const t = rec.take; if (document.hidden && rec.on && t && !t.disk) { t.away = true; recStop(); } });
+  // the Windows app's answers, by take: a failure during a take (the file could not be made or written) stops it at
+  // once; the answer to end() says where the file went, or why it did not
+  const videoTakes = {};
+  window.nxVideoSaved = (ok, file, folder, id, final) => {
+    const t = videoTakes[id];
+    if (!t) return;
+    if (!final) { t.failed = folder || 'the file could not be written'; if (rec.take === t && rec.on) recStop(); return; }
+    delete videoTakes[id];
+    if (ok && !t.failed) savedNote(t, 'Saved', file, 'In ' + folder);
+    else say('The recording could not be saved' + (t.failed || folder ? ': ' + (t.failed || folder) : '') + '.' + (file ? ' What was written before that is in ' + file + '.' : ''));
+    t.finish();
+  };
+  // a take the Windows app closed when the page reloaded mid-take: said on the next load
+  window.nxVideoKept = (file, folder) => say('A recording was cut short when the page reloaded. What was recorded is kept', true, [['file', file], ['sub', 'In ' + folder]], true);
+  const savedNote = (t, title, file, where) => say(title, true, [['file', file]].concat(where ? [['sub', where]] : [], t.away ? [['sub', 'It stopped when the page went to the background.']] : [], t.late ? [['sub', 'The browser did not finish the file, so the end may be missing.']] : [],
+    t.webm ? [['sub', 'WebM: this browser cannot make MP4. QuickTime does not open it; VLC and web browsers do.']] : []), true);
+  // once the recorder has handed over its last piece
+  function recSave(t) {
+    if (t.saved) return;
+    t.saved = true;
+    clearInterval(t.watch);
+    // a very short take can end before the encoder has made anything (the Windows app's H.264 starts in a second or two)
+    const empty = () => say('Nothing was recorded: the take was too short. Record for a few seconds or more.');
+    if (t.disk) {
+      if (!t.bytes && !t.failed) { delete videoTakes[t.id]; t.queue.then(() => nxVideo.end(t.id), () => nxVideo.end(t.id)); empty(); t.finish(); return; }
+      t.queue.then(() => nxVideo.end(t.id), e => { t.failed = t.failed || 'part of it could not be handed over (' + (e && e.message || e) + ')'; nxVideo.end(t.id); });
+      return;
+    }
+    const blob = new Blob(t.chunks, { type: t.type });
+    t.chunks = [];
+    if (!blob.size) { if (t.keep) t.shelf.then(() => shelf.drop(t.key)).catch(() => {}); empty(); t.finish(); return; }
+    if (rec.sink) { rec.sink(blob, t.name); savedNote(t, 'Saved', t.name); t.finish(); return; }
+    if (!t.keep) { saveVideo(blob, t).then(t.finish, t.finish); return; }
+    const keptNote = () => { savedNote(t, 'Saved in Recordings', t.name, 'Menu, Recordings: save it to your device or share it'); };
+    const relist = () => { if (menuAt === 'recordings') buildMenu(); };
+    shelf.end(t, blob.size).then(async how => {
+      if (how !== 'kept') {
+        await saveVideo(blob, t);
+        // a slow store may still manage it: then the take is in both places, and the note says so
+        if (how === 'failed') await shelf.leave(t); else t.all.then(keptNote, () => shelf.leave(t)).then(relist);
+        return;
+      }
+      keptNote();
+      // asked of the browser quietly, so it is less likely to clear them; Firefox would ask the person, so not there
+      if (navigator.storage && navigator.storage.persist && !/Firefox/.test(UA)) navigator.storage.persist().catch(() => {});
+    }).then(t.finish, t.finish).then(relist);
+  }
+  // the backups' road: the share sheet where it takes a file, else a download. If the share sheet is closed or
+  // refused (a stop at the time limit has no tap to allow it), the file downloads instead
+  // a page behind another app has no tap and shows no question, so the file waits until it is back in view, unless the
+  // page is about to reload
+  let leaving = false; const letGo = [];
+  const inView = () => !document.hidden || leaving ? Promise.resolve() : new Promise(r => { letGo.push(r); document.addEventListener('visibilitychange', () => { if (!document.hidden) r(); }); });
+  async function saveVideo(blob, t) {
+    await inView();
+    const file = new File([blob], t.name, { type: blob.type });
+    try {
+      if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file] }); savedNote(t, 'Shared', t.name); return; }
+    } catch (e) { /* closed or refused: download it instead */ }
+    download(file);
+    savedNote(t, 'Handed to your browser', t.name, (t.keep ? 'Recordings could not keep it. ' : '') + 'If your browser asks, choose Download, or it is lost');
+  }
+  // anything that would leave the page (a lost graphics chip, a restore, an update) first stops a take and waits for
+  // its file, so it is not lost; then a moment for the download to start
+  function afterTake(go) {
+    const t = rec.take;
+    if (!t) { go(); return; }
+    leaving = true; letGo.splice(0).forEach(r => r());
+    const wait = rec.on ? recStop() : t.done;
+    Promise.race([wait, new Promise(r => setTimeout(r, 20000))]).then(() => setTimeout(go, 1000));
+  }
+  // a tab closed, or the page left, mid-take: the browser asks first (the take in memory would be lost)
+  window.addEventListener('beforeunload', e => { if (rec.on || rec.saving) { e.preventDefault(); e.returnValue = ''; } });
+
   // ---- MIDI with Learn and pick-up ---------------------------------------------------------------------------
   const midiHeld = {};
   let midiMap = store.get('midi', {}), learning = false, learnTarget = null, learnNext = null, learntKey = null, ports = 0;
@@ -1200,7 +1581,7 @@
     learning = on; learnTarget = learnNext = null;
     document.body.classList.toggle('learning', on);
     unmark();
-    $('learnBar').hidden = !on; document.querySelector('.place h1').hidden = on;
+    $('learnBar').hidden = !on; showTitle();
     $('learnHint').textContent = 'Tap a control';
     if (on && !SHELL && !navigator.requestMIDIAccess) say('This browser has no Web MIDI, so a controller cannot be learnt here.');
     else if (on) connectMidi().then(ok => {   // the browser asks for MIDI here, the first time, not when the app opens
@@ -1407,7 +1788,7 @@
     store.set('lost', now);
     if (now - last < 10000) { say('The graphics chip stopped twice. Close the app and open it again.'); return; }
     store.set('state', snapshot());
-    location.reload();
+    afterTake(() => location.reload());   // a take is stopped and saved first (D85)
   });
 
   // Browser tabs share their saved presets and MIDI map: each tab keeps its own picture, and these stay the same in all of them
@@ -1521,7 +1902,7 @@
       // keep it smooth: three slow seconds in a row lower the detail one step
       // (a hidden page is not slow drawing, and under 12 is the browser holding frames back)
       slow = fps < 40 && fps >= 12 && !document.hidden ? slow + 1 : 0;
-      if (slow >= 3 && S.detail > 0.5 && S.autoDetail && !videoOut.on) {
+      if (slow >= 3 && S.detail > 0.5 && S.autoDetail && !videoOut.on && !rec.on) {   // a recording keeps one size
         S.detail = S.detail > 0.75 ? 0.75 : 0.5; engine.setScale(S.detail); slow = 0; save();
         if (!S.perform) say('Detail lowered to ' + (S.detail === 0.75 ? 'three quarters' : 'half') + ' to keep the picture smooth. Change it in Menu, Output.', true);
         if (menuAt === 'output') buildPage();
@@ -1606,7 +1987,7 @@
   async function fetchAgain(version) {
     note('updNote', 'Fetching the app\u2026');
     const sw = navigator.serviceWorker && navigator.serviceWorker.controller;
-    if (!sw) { location.reload(); return; }   // not kept on this device yet: a reload is already fresh
+    if (!sw) { afterTake(() => location.reload()); return; }   // not kept on this device yet: a reload is already fresh
     const answer = await new Promise(done => {
       const ch = new MessageChannel(); ch.port1.onmessage = e => done(e.data || {});
       setTimeout(() => done({ ok: false, why: 'no answer' }), 60000);
@@ -1616,7 +1997,7 @@
     keepSafetyCopy('beforeUpdate'); store.frozen = true;
     const reg = await navigator.serviceWorker.getRegistration().catch(() => null);
     if (reg) await reg.update().catch(() => {});
-    location.reload();
+    afterTake(() => location.reload());   // a take is saved first (D85)
   }
   $('updGo').onclick = () => { if (ready && confirm('Update to version ' + ready.version + '? Your settings, presets and MIDI map stay as they are.')) fetchAgain(ready.version); };
   $('updAgain').onclick = () => { if (confirm('Fetch a fresh copy of version ' + VERSION + '? Your settings, presets and MIDI map stay as they are.')) fetchAgain(VERSION + '-' + Date.now()); };
@@ -1678,7 +2059,7 @@
       try { for (const k of ownKeys()) localStorage.removeItem(k); for (const k in old) localStorage.setItem(k, old[k]); } catch (e2) {}
       store.frozen = false; console.warn('restore:', e); note('bkNote', 'The backup could not be stored, so nothing was changed.'); return;
     }
-    location.reload();
+    afterTake(() => location.reload());   // a take is saved first (D85)
   }
   const readFile = f => f.text ? f.text() : new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => no(r.error); r.readAsText(f); });
   $('bkFile').onchange = ev => {
@@ -1866,7 +2247,8 @@
       $('helpVersion').parentElement.before(about);
     }
     window.mothlight = { S, engine, controls, camera, videoOut, param, modulate, randomise, reset: resetPatch, midi: () => midiMap,
-      snapshot, apply, screenSize, screen: screenConnected, push: () => relay(true), ndiIn, menu: setMenu, offline: !$('offReady').hidden };
+      snapshot, apply, screenSize, screen: screenConnected, push: () => relay(true), ndiIn, menu: setMenu, offline: !$('offReady').hidden,
+      record: rec };   // record.sink and record.limitMs are test hooks (test/devices.mjs)
     if (toShell) toShell.postMessage(JSON.stringify({ ready: OUT ? 'screen' : 'controls' }));
     requestAnimationFrame(loop);
     setTimeout(() => { stageFor('osc').then(() => stageFor('modular')).catch(() => {}); }, 1000);

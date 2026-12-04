@@ -18,9 +18,16 @@
   <header class="place">
     <h1>Nightbloom</h1>
     <span class="learnbar" id="learnBar" hidden><b>MIDI learn</b><span id="learnHint">Tap a control</span><button type="button" id="learnDone">Done</button></span>
+    <!-- While Record runs, this chip takes the title's place: REC and the running time, in the live colour (D85) -->
+    <span class="recbar" id="recBar" role="timer" aria-label="Recording" hidden><i aria-hidden="true"></i><b>REC</b><span id="recTime">00:00</span></span>
     <span class="spacer"></span>
     <span class="num-small" id="fps">-- fps</span>
     <button type="button" id="panel" hidden>Panel</button>
+    <!-- Record (D85, option 5, a dot in a fine ring): left of Full screen, outlined like Menu; while it records it is
+         Stop (a square in the ring), filled like an open Menu. app.js shows it where the browser can record -->
+    <button type="button" class="sq" id="record" aria-label="Record" title="Record the picture to a video file" aria-pressed="false" hidden>
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.25" stroke-width="1.5"/><circle class="dot" cx="12" cy="12" r="3.5" fill="currentColor" stroke="none"/><rect class="stop" x="9" y="9" width="6" height="6" rx="1" fill="currentColor" stroke="none"/></svg>
+    </button>
     <!-- Full screen, the picture only (Perform): just left of Menu and outlined like it (D82, option 6) -->
     <button type="button" class="sq" id="perform" aria-label="Full screen: picture only" title="Full screen: picture only">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true" focusable="false"><rect x="2.75" y="5.75" width="18.5" height="12.5" rx="1.5" stroke-width="1.5"/><rect x="5.5" y="8.5" width="13" height="7" rx=".5" fill="currentColor" stroke="none"/></svg>
@@ -73,6 +80,9 @@
   </footer>
 </div>
 <button type="button" id="back" hidden>Show controls</button>
+<!-- the REC mark over the picture alone (Perform, full screen), where the pink bar is hidden: on the page only, never
+     in the recording or on a second screen (D85) -->
+<div class="recbar" id="recMark" aria-hidden="true"><i></i><b>REC</b><span id="recMarkTime">00:00</span></div>
 <div id="msg" role="status" hidden><span id="msgText"></span><button type="button" id="msgClose">Close</button></div>
 <!-- How to play, the home screen, Backups and updates, and About are pages of Menu (D76). Each waits here while it
      is not open, so its buttons and notes keep their ids and their wiring in app.js -->
@@ -88,7 +98,8 @@
       <li>Presets P1 to P8: tap to recall, hold to save. Menu, Presets saves, names and clears them.</li>
       <li>Blackout: hold to go black, tap to come back.</li>
       <li>Full screen, the screen button just left of Menu in the top bar, shows the picture alone. In a browser that can, such as Chrome or Edge on a computer, it also fills the whole screen. Tap the picture, then Show controls, to come back.</li>
-      <li>Menu holds Presets, Output, MIDI, Random, Backups and updates, Put it on your home screen (on the web), How to play and About, each on its own page. Back goes to the list. The picture keeps playing while Menu is open.</li>
+      <li>Record, the ring with a dot left of Full screen, records the picture alone to a video file, with no sound (MP4, or WebM where the browser cannot make MP4). Tap it again to stop. It is kept by itself in Menu, Recordings, where you save it to your device, share it or delete it; in the Windows app it goes into Videos, Nightbloom. Save the ones you want to keep: a browser may clear its own storage. It stops by itself after 10 minutes on a phone or tablet, 30 on a computer.</li>
+      <li>Menu holds Presets, Output, MIDI, Random, Recordings (where the browser can record), Backups and updates, Put it on your home screen (on the web), How to play and About, each on its own page. Back goes to the list. The picture keeps playing while Menu is open.</li>
       <li>Random only changes the groups lit in Menu, Random.</li>
       <li>MIDI learn: open Menu, MIDI, tap MIDI learn, tap a control, then move a knob. Tap Done at the top to finish. It needs a browser with Web MIDI, such as Chrome or Edge on a computer, or Chrome on Android. Safari does not have it.</li>
       <li>With a keyboard: arrow keys move a fader or pad, Delete puts it back, Enter recalls a preset and Shift and Enter saves one. On a Menu page, Escape goes back to the list; on the list, it closes Menu.</li>
