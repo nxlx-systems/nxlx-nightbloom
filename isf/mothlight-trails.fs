@@ -1,6 +1,6 @@
 /*{
     "ISFVSN": "2",
-    "DESCRIPTION": "Mothlight.Trails, a feedback processor: the last picture is zoomed, turned and slid, then keyed under the playing one as trails.",
+    "DESCRIPTION": "Nightbloom.Trails, a feedback processor: the last picture is zoomed, turned and slid, then keyed under the playing one as trails.",
     "CREDIT": "NXLX.Systems and contributors",
     "CATEGORIES": [
         "Filter",
@@ -144,7 +144,7 @@
 }*/
 // SPDX-FileCopyrightText: 2026 NXLX.Systems and contributors
 // SPDX-License-Identifier: Apache-2.0
-// An original shader written for Mothlight No.01 and nxlx.mastercontrol.
+// An original shader written for Nightbloom No.01 (formerly Mothlight No.01) and NXLX.Mastercontrol.
 
 // The first pass draws the drift buffer: the last picture, moved, with the playing picture keyed over it. The second
 // pass shows it. The NXLX web runner adds two things of its own. NXLX_FRAMES: "delayed", the drift buffer as it was

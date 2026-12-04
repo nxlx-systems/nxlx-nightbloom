@@ -1,6 +1,6 @@
-// Mothlight No.01 standalone: one straight line, drawn on this device and offline once installed.
-// Source (Solo, Duo or the camera), in brightness > Mothlight.Trails >
-// Mothlight.Colour, the only place colour is decided and the output. There is one feedback loop, one key and one Colour.
+// Nightbloom No.01 standalone: one straight line, drawn on this device and offline once installed.
+// Source (Solo, Duo or the camera), in brightness > Nightbloom.Trails >
+// Nightbloom.Colour, the only place colour is decided and the output. There is one feedback loop, one key and one Colour.
 'use strict';
 (function () {
   const $ = id => document.getElementById(id);
@@ -184,7 +184,7 @@
       S.stages[key] = engine.Stage(genISF[key], { clockInput: src.clock, clockPeriod: src.period });
       Object.assign(S.stages[key].values, S.saved[key] || {});
       checked(S.stages[key]);
-      if (key === 'osc') S.stages[key].values.spread = 0;   // colour belongs to Mothlight.Colour here
+      if (key === 'osc') S.stages[key].values.spread = 0;   // colour belongs to Nightbloom.Colour here
     }
     return S.stages[key];
   }
@@ -381,7 +381,7 @@
     if (S.gen.isf) checked(S.gen);
     fitPalette();
     S.drift.values.hueturn = 0;   // and so does this
-    // Mothlight.Trails carries on through a source change, so its trails fade across too
+    // Nightbloom.Trails carries on through a source change, so its trails fade across too
     if (S.driftOn) {
       if (engine.chain.indexOf(S.drift) < 0) S.drift.alloc();
       chain.push(S.drift);
@@ -1184,7 +1184,7 @@
 
   const rootEl = document.documentElement;
   const isFull = () => document.fullscreenElement || document.webkitFullscreenElement;
-  // the NXLX Panel launcher, when the Android app finds it on this device: back to the node's panel, Mothlight keeps running
+  // the NXLX Panel launcher, when the Android app finds it on this device: back to the node's panel, Nightbloom keeps running
   if (SHELL && window.nxPanel && nxPanel.here()) {
     $('panel').hidden = false;
     $('panel').onclick = () => nxPanel.open();
@@ -2206,7 +2206,7 @@
     engine.setFixedSize([w, Math.max(16, Math.round(w * 9 / 32) * 2)]);
   }
 
-  // The first look: with nothing saved on this device, Mothlight opens on the rainbow bloom, the look behind the icon
+  // The first look: with nothing saved on this device, Nightbloom opens on the rainbow bloom, the look behind the icon
   // (D64; every value from release/look/looks/bloom.json). The shaders' own defaults stay as they are for other hosts,
   // a save from 1.1 loads as it was, and Reset (window.mothlight.reset) still goes back to those defaults.
   const FIRST_LOOK = { source: 'osc', driftOn: true,

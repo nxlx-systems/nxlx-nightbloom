@@ -1,6 +1,6 @@
 /*{
     "ISFVSN": "2",
-    "DESCRIPTION": "Mothlight.Colour, the last stage: colours the picture by brightness, sets its brightness and contrast, and can send out plain mono or a hard matte for masking.",
+    "DESCRIPTION": "Nightbloom.Colour, the last stage: colours the picture by brightness, sets its brightness and contrast, and can send out plain mono or a hard matte for masking.",
     "CREDIT": "NXLX.Systems and contributors",
     "CATEGORIES": [
         "Filter",
@@ -96,7 +96,7 @@
 }*/
 // SPDX-FileCopyrightText: 2026 NXLX.Systems and contributors
 // SPDX-License-Identifier: Apache-2.0
-// An original shader written for Mothlight No.01 and nxlx.mastercontrol.
+// An original shader written for Nightbloom No.01 (formerly Mothlight No.01) and NXLX.Mastercontrol.
 
 // Everything before this stage works in brightness, so this is the only place colour is decided. It runs after the
 // feedback loop, so nothing here can flip from frame to frame.

@@ -1,4 +1,4 @@
-// Mothlight No.01 video out: raw frames become JPEG here, away from the thread that draws. Two of these share the work.
+// Nightbloom No.01 video out: raw frames become JPEG here, away from the thread that draws. Two of these share the work.
 'use strict';
 let canvas, ctx;
 onmessage = async e => {

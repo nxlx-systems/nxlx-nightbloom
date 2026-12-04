@@ -1,4 +1,4 @@
-// Mothlight No.01 core: an ISF 2 runner for WebGL. A chain of stages (a generator or the camera, then effects),
+// Nightbloom No.01 core: an ISF 2 runner for WebGL. A chain of stages (a generator or the camera, then effects),
 // each with its own passes and persistent buffers, plus the two NXLX extensions:
 //   - a delay store for a persistent buffer: a full-size ring of its last frames (Frames), or a light, low-resolution
 //     history of a few seconds (Smear, WebGL 2 only), whichever the Delay style asks for

@@ -1,5 +1,5 @@
 /*{
-  "DESCRIPTION": "Mothlight.Duo: two matching video oscillators, a mixer with bend, and a shape window, in brightness only. Trails come from Mothlight.Trails and colour from Mothlight.Colour. Mothlight No.01.",
+  "DESCRIPTION": "Nightbloom.Duo: two matching video oscillators, a mixer with bend, and a shape window, in brightness only. Trails come from Nightbloom.Trails and colour from Nightbloom.Colour. Nightbloom No.01.",
   "CREDIT": "NXLX.Systems and contributors",
   "ISFVSN": "2",
   "CATEGORIES": ["Generator", "NXLX"],
@@ -27,7 +27,7 @@
 }*/
 // SPDX-FileCopyrightText: 2026 NXLX.Systems and contributors
 // SPDX-License-Identifier: Apache-2.0
-// An original shader written for Mothlight No.01 and nxlx.mastercontrol.
+// An original shader written for Nightbloom No.01 (formerly Mothlight No.01) and NXLX.Mastercontrol.
 
 // Flash safety: oscillator speeds are capped at 1 cycle a second and the bend at 1, so a pixel of a square wave
 // changes at most 3 times a second.

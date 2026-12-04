@@ -1,6 +1,6 @@
 /*{
     "ISFVSN": "2",
-    "DESCRIPTION": "Mothlight.Solo: two video oscillators, the second bending the first, in a shape window, with optional colour by brightness; every pixel changes at most 3 times a second.",
+    "DESCRIPTION": "Nightbloom.Solo: two video oscillators, the second bending the first, in a shape window, with optional colour by brightness; every pixel changes at most 3 times a second.",
     "CREDIT": "NXLX.Systems and contributors",
     "CATEGORIES": [
         "Generator",
@@ -92,7 +92,7 @@
 }*/
 // SPDX-FileCopyrightText: 2026 NXLX.Systems and contributors
 // SPDX-License-Identifier: Apache-2.0
-// An original shader written for Mothlight No.01 and nxlx.mastercontrol.
+// An original shader written for Nightbloom No.01 (formerly Mothlight No.01) and NXLX.Mastercontrol.
 
 // Flash safety: Osc A moves at 0.6 of the rate and Osc B at 0.2, and the bend is at most 0.6, so a pixel of A
 // changes at most 0.6 + 0.6 * pi * 0.2 = 0.98 times the rate (B's sine moves at most pi * 0.2 * rate a second,
